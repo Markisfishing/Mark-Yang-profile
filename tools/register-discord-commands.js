@@ -16,6 +16,7 @@ const commands = [{
   name: "comment",
   description: "管理留言板留言",
   options: [
+    subcommand("recent", "查看最近 10 則留言"),
     subcommand("hide", "下架一則留言", [commentIdOption()]),
     subcommand("restore", "恢復一則留言公開顯示", [commentIdOption()]),
     subcommand("block", "封鎖留言來源", [

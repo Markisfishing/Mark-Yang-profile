@@ -218,9 +218,27 @@ async function describeComment(id) {
   ].filter(Boolean).join("\n");
 }
 
+async function listRecentComments() {
+  const { data, error } = await getDb().from("comments")
+    .select("id, name, body, status, created_at")
+    .order("created_at", { ascending: false })
+    .limit(10);
+  if (error) throw dbError(error);
+  if (!data.length) return "目前沒有留言";
+
+  const lines = data.map((comment) => {
+    const status = comment.status === "hidden" ? "下架" : "公開";
+    const body = String(comment.body).replace(/[\r\n]+/g, " ").slice(0, 80);
+    return `#${comment.id}｜${status}｜${comment.name}｜${body}`;
+  });
+  return ["最近 10 則留言：", ...lines].join("\n");
+}
+
 async function executeCommand(command, operator) {
   const id = getOption(command.options, "id");
   switch (command.name) {
+    case "recent":
+      return listRecentComments();
     case "hide":
       return hideOrRestore(validateCommentId(id), "hidden", operator);
     case "restore":
