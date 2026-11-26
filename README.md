@@ -125,6 +125,66 @@ npm run preview
 
 沒設定 `DISCORD_WEBHOOK_URL` 時不會通知，留言功能照常運作。
 
+### 從 Discord 管理留言
+
+新留言通知用的 Webhook 只能把訊息送進 Discord，不能接收指令。要從 Discord 控制留言，另外建立一個 Discord Application，使用 Slash Commands 呼叫 `/api/discord-interactions`。
+
+#### Supabase
+
+先在 Supabase SQL Editor 執行 `supabase/migrations/20261128000000_moderation_audit_logs.sql`，新增 Discord 管理操作紀錄表。
+
+#### Discord Application
+
+1. 到 [Discord Developer Portal](https://discord.com/developers/applications) 建立 Application，在 General Information 複製 `Application ID` 與 `Public Key`。
+2. 在 Bot 頁面建立 Bot 並複製 Bot Token。Bot Token 只放在本機 `.env.local`，不要放到前端或 Git，也不需要放到 Vercel。
+3. 將 Application 加入目標 Server，至少授權 `applications.commands` scope；需要用註冊腳本時一併授權 `bot` scope。
+4. 在 Installation → Interactions Endpoint URL 填入：
+
+   ```text
+   https://你的正式網域/api/discord-interactions
+   ```
+
+#### Vercel 環境變數
+
+在 Vercel Production 設定以下變數：
+
+```text
+DISCORD_PUBLIC_KEY=Discord Application 的 Public Key
+DISCORD_GUILD_ID=允許管理指令的 Server ID
+DISCORD_MODERATOR_USER_IDS=管理員 User ID，可用逗號分隔多個
+DISCORD_MODERATOR_ROLE_IDS=管理員 Role ID，可用逗號分隔多個
+```
+
+`DISCORD_MODERATOR_USER_IDS` 和 `DISCORD_MODERATOR_ROLE_IDS` 至少設定一個。管理權限由後端再次檢查，不只依賴 Discord 介面是否顯示指令。設定後重新部署 Vercel。
+
+#### 註冊 Slash Commands
+
+本機 `.env.local` 另外設定註冊指令所需的三個值：
+
+```text
+DISCORD_APPLICATION_ID=Discord Application ID
+DISCORD_GUILD_ID=目標 Server ID
+DISCORD_BOT_TOKEN=Discord Bot Token
+```
+
+在專案根目錄執行：
+
+```bash
+npm run discord:register
+```
+
+目前提供的指令是：
+
+| 指令 | 用途 |
+|---|---|
+| `/comment hide id` | 下架留言，`hidden_at` 會自動記錄 |
+| `/comment restore id` | 恢復留言公開顯示 |
+| `/comment block id reason` | 依留言的 `ip_hash` 封鎖來源 |
+| `/comment unblock ip_hash` | 解除來源封鎖 |
+| `/comment info id` | 查看留言內容與目前狀態 |
+
+管理指令回覆只有執行者看得到；留言內容中的 `@everyone` 也不會觸發 Discord 標記。所有下架、恢復、封鎖與解除封鎖操作會寫入 `moderation_audit_logs`。
+
 ## 我的貢獻
 
 - 負責作品集網站的內容規劃、介面實作與雙語文案整理
