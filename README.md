@@ -177,6 +177,7 @@ npm run discord:register
 
 | 指令 | 用途 |
 |---|---|
+| `/comment recent` | 查看最近 10 則留言與留言 id |
 | `/comment hide id` | 下架留言，`hidden_at` 會自動記錄 |
 | `/comment restore id` | 恢復留言公開顯示 |
 | `/comment block id reason` | 依留言的 `ip_hash` 封鎖來源 |
