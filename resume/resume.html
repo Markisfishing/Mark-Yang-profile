@@ -184,6 +184,14 @@
   }
   .portfolio-card b { display: block; color: #f08a6c; font-size: 9.2pt; margin-bottom: 1px; }
   .portfolio-card a { color: #fff; text-decoration: underline; text-decoration-color: var(--accent); }
+
+  /* 自傳：每段開頭用主色小標，讀者可以跳著看 */
+  .autobio p { text-align: justify; margin-bottom: 6px; }
+  .autobio p b { color: var(--accent); margin-right: 4px; }
+  .autobio .closing {
+    margin-top: 8px; padding: 7px 11px; background: var(--accent-soft);
+    border-left: 3px solid var(--accent); border-radius: 0 4px 4px 0; color: var(--ink);
+  }
 </style>
 </head>
 <body>
@@ -285,6 +293,15 @@
           <p>協助文件整理、資料處理與行政支援，熟悉基礎辦公流程。</p>
         </div>
       </div>
+    </section>
+
+    <!-- 自傳：內容依 104 履歷的自傳改寫，補上之後完成的專案 -->
+    <section class="sec autobio">
+      <h2 class="sec-title">自傳 <small>About Me</small></h2>
+      <p><b>學習背景</b>我就讀中原大學智慧運算與大數據學士班，並輔修電子相關領域，對 AI、資料分析與系統應用有高度興趣。課業之外，我持續用 Python、機器學習與 AI 工具做實作，習慣從一個實際問題出發，把想法一步步做成能運作的系統，也在過程中培養問題分析、邏輯思考與系統整合能力。</p>
+      <p><b>專題實作</b>在 CodeMind 專題中，我負責教師端與後端教學流程，也接觸資料前處理、Knowledge Tracing、GraphCodeBERT 與 LLM workflow，學會讓 AI 的回應配合真實的教學規則。SNA 專題我擔任組長，規劃研究方向與每週進度，從資料清理一路做到模型比較與內容建議。之後我把這套分析延伸成獨立開發的 Threads Analyzer，第一次從零完成一個上線的全端網站，也學會用測試與資料核對去檢查 AI 產生的程式與內容。</p>
+      <p><b>工作與志工</b>在服務學習中心與會計師事務所的工讀中，我負責文件整理、行政協助與活動支援，養成細心、責任感與配合團隊完成任務的習慣。參加柬埔寨海外英文志工時，需要和不同背景的人溝通合作，並在資源有限的環境中隨機應變，提升了我的適應能力與抗壓性。</p>
+      <p class="closing">我願意從基礎開始累積經驗，只要有明確的學習方向，就會投入時間把它做好。希望未來在 AI 與資料相關的工程工作中持續成長，把技術用在金融科技等實際場景，創造看得見的價值。</p>
     </section>
   </main>
 
