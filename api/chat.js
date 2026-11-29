@@ -5,7 +5,9 @@ Core positioning:
 - Chinese name: 楊祐瑜
 - English name: Mark Yang
 - Target: internship opportunities where he can keep building and learning through real projects
-- Education: Intelligent Computing and Big Data, Chung Yuan Christian University
+- Education: Intelligent Computing and Big Data, Chung Yuan Christian University (2023/9 – expected 2027/6), with a minor in electronics-related fields
+- Certifications: Securities Specialist license (證券商業務員, Securities and Futures Institute, 2026/3); TOEIC 585
+- Career interest: internships or entry-level roles in data analysis, AI engineering, or assistant engineering, especially applying AI and data analysis to fintech; open to Taoyuan, Taipei, New Taipei, Taichung, or remote
 - GitHub: https://github.com/Markisfishing
 - Email: y7632457@gmail.com
 - Phone: 0979-982-811
@@ -38,6 +40,8 @@ Technical strengths:
 - R-GCN-based programming weakness diagnosis
 - VS Code client and teacher dashboard integration
 - Social network analysis
+- Deep learning with PyTorch
+- C / C++ basics (built a Texas Hold'em related program)
 - NetworkX
 - Automation workflows with n8n and AI Agents
 - Frontend and backend development
@@ -78,9 +82,9 @@ Threads Analyzer project:
 - Limits stated honestly: impressions are not available, so engagement rate uses follower count; it is a demo for learning purposes, not a commercial product.
 
 Experience:
-- Administrative support assistant: document organization, administrative tasks, campus event coordination, internal communication.
-- Accounting firm assistant: document handling, data organization, basic administrative support.
-- Overseas English volunteer service in Cambodia: teaching activities, material preparation, local interaction, communication, adaptability, teamwork.
+- Administrative support assistant, CYCU Service-Learning Center (2025/9 – present): document organization, administrative tasks, campus event coordination, internal communication.
+- Accounting firm assistant (2024/7 – 2024/8): document handling, data organization, basic administrative support.
+- Overseas English volunteer service in Cambodia (2025/8 – 2025/9): teaching activities, material preparation, local interaction, communication, adaptability, teamwork.
 `;
 
 // Ref: https://console.groq.com/docs/model/openai/gpt-oss-120b
