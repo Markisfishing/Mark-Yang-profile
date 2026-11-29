@@ -5,195 +5,346 @@
   公開版刻意不放：性別、年齡、兵役、完整地址、駕照、出生日期、證照與成績單掃描檔
   重新產生 PDF：npm run resume:pdf
   這個檔案不是 Vite 入口，不會被打包進網站
+  配色沿用網站 design-tokens.css 的淺色主題（珊瑚橘主色、暖米白底、深墨色標題），
+  因為是獨立的列印檔、不載入網站樣式，所以色碼直接寫在下方 :root
 -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8" />
 <title>楊祐瑜 Mark Yang｜履歷</title>
 <style>
-  @page { size: A4; margin: 14mm 15mm; }
+  @page { size: A4; margin: 0; }
   :root {
-    --ink: #1d232b;
-    --muted: #5b6570;
-    --accent: #0f6e78;
-    --line: #d5dadf;
-    --chip: #eef4f5;
+    --ink: #1d1a17;          /* 網站 --color-heading */
+    --text: #2b2723;
+    --muted: #6b6257;        /* 網站 --color-text-muted */
+    --accent: #b33f28;       /* 網站 --color-accent */
+    --accent-soft: #fbe7e0;  /* 網站 --color-accent-soft */
+    --paper: #f6f3ee;        /* 網站 --color-bg，用在右側欄 */
+    --line: #e4ddd2;         /* 網站 --color-border */
+    --on-dark: #f6f3ee;
+    --on-dark-muted: #b7ab98;
+
+    --side: 33%;             /* 右側欄寬度 */
+    --pad-x: 13mm;
+    --pad-y: 11mm;
   }
   * { box-sizing: border-box; }
+  html {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    /* 右側欄的米白底畫在整頁背景上，換頁時每一頁都會延續 */
+    background: linear-gradient(to left, var(--paper) var(--side), #fff var(--side));
+  }
   body {
     margin: 0;
     font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
-    color: var(--ink);
-    font-size: 9.6pt;
-    line-height: 1.5;
+    color: var(--text);
+    font-size: 9.2pt;
+    line-height: 1.55;
   }
-  a { color: var(--accent); text-decoration: none; }
-
-  header { border-bottom: 2px solid var(--accent); padding-bottom: 8px; margin-bottom: 10px; }
-  h1 { font-size: 21pt; margin: 0; letter-spacing: 0.04em; }
-  h1 small { font-size: 12pt; color: var(--muted); font-weight: normal; margin-left: 8px; letter-spacing: 0; }
-  .headline { font-size: 11pt; font-weight: bold; color: var(--accent); margin: 2px 0 6px; }
-  .contact { display: flex; flex-wrap: wrap; gap: 2px 16px; color: var(--muted); font-size: 9pt; }
-
-  section { margin-top: 11px; }
-  h2 {
-    font-size: 11.5pt; color: var(--accent); margin: 0 0 5px;
-    border-bottom: 1px solid var(--line); padding-bottom: 2px;
-  }
-  h2 { break-after: avoid; }
-  .keep { break-inside: avoid; }
+  a { color: inherit; text-decoration: none; }
   p { margin: 0; }
+  ul { margin: 3px 0 0; padding-left: 14px; }
+  li { margin: 1.5px 0; }
+  li::marker { color: var(--accent); }
+
+  /* ── 頁首 ── */
+  .hero {
+    position: relative;
+    background: var(--ink);
+    color: var(--on-dark);
+    padding: 12mm var(--pad-x) 9mm;
+    overflow: hidden;
+  }
+  .hero::after {           /* 右上角的珊瑚橘裝飾圓 */
+    content: "";
+    position: absolute;
+    right: -36mm; top: -42mm;
+    width: 72mm; height: 72mm;
+    border-radius: 50%;
+    border: 7mm solid var(--accent);
+    opacity: 0.9;
+  }
+  .hero-kicker {
+    font-size: 8.5pt; letter-spacing: 0.28em; color: var(--on-dark-muted);
+    text-transform: uppercase; margin-bottom: 3px;
+  }
+  .hero h1 { margin: 0; font-size: 28pt; line-height: 1.1; letter-spacing: 0.08em; color: #fff; }
+  .hero h1 .en {
+    font-family: Georgia, "Times New Roman", serif; font-weight: normal; font-style: italic;
+    font-size: 16pt; letter-spacing: 0.02em; color: var(--on-dark-muted); margin-left: 10px;
+  }
+  .hero-role { max-width: 140mm; margin-top: 6px; font-size: 11.5pt; font-weight: bold; }
+  .hero-role span { color: #f08a6c; }
+  .hero-contact {
+    display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px;
+    font-size: 8.8pt; color: var(--on-dark); max-width: 132mm;
+  }
+  .hero-contact span { display: inline-flex; align-items: center; gap: 5px; }
+  .hero-contact svg { width: 11px; height: 11px; stroke: #f08a6c; fill: none; stroke-width: 2; }
+  .hero-badge {
+    position: absolute; right: var(--pad-x); bottom: 9mm; z-index: 1;
+    background: var(--accent); color: #fff; font-weight: bold; font-size: 8.5pt;
+    padding: 3px 11px; border-radius: 999px; letter-spacing: 0.05em;
+  }
+
+  /* ── 成果數字條 ── */
+  .stats {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    background: #fff; border-bottom: 1px solid var(--line);
+    padding: 0 var(--pad-x);
+  }
+  .stat { padding: 7px 10px 7px 0; border-right: 1px solid var(--line); margin-right: 10px; }
+  .stat:last-child { border-right: 0; margin-right: 0; }
+  .stat b { display: block; font-size: 16pt; line-height: 1.15; color: var(--accent); font-family: "Segoe UI", sans-serif; }
+  .stat small { font-size: 7.8pt; color: var(--muted); line-height: 1.35; display: block; }
+
+  /* ── 雙欄主體 ── */
+  .layout { display: grid; grid-template-columns: 1fr var(--side); }
+  .main, .side {
+    padding: 8mm var(--pad-x) var(--pad-y);
+    /* 換到第二頁時，上下留白也跟著複製，不會貼齊紙邊 */
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .main { padding-right: 9mm; }
+  .side { padding-left: 7mm; }
+
+  .sec { margin-bottom: 11px; }
+  .sec-title {
+    display: flex; align-items: baseline; gap: 8px;
+    margin: 0 0 6px; font-size: 12pt; color: var(--ink); break-after: avoid;
+  }
+  .sec-title::before {
+    content: ""; width: 14px; height: 3px; background: var(--accent);
+    border-radius: 2px; align-self: center;
+  }
+  .sec-title small {
+    font-family: Georgia, serif; font-style: italic; font-weight: normal;
+    font-size: 8.5pt; color: var(--muted); letter-spacing: 0.04em;
+  }
   .summary { text-align: justify; }
+  .summary b { color: var(--ink); }
 
-  .item { margin-bottom: 8px; break-inside: avoid; }
-  .item-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-  .item-title { font-weight: bold; font-size: 10.2pt; }
-  .item-date { color: var(--muted); font-size: 9pt; white-space: nowrap; }
-  .item-sub { color: var(--muted); font-size: 9pt; margin-bottom: 2px; }
-  ul { margin: 2px 0 0; padding-left: 16px; }
-  li { margin: 1px 0; }
-  .stack { font-size: 8.8pt; color: var(--muted); margin-top: 2px; }
-  .stack b { color: var(--ink); }
-  .metrics { display: inline-block; background: var(--chip); border-radius: 3px; padding: 0 5px; font-weight: bold; color: var(--accent); }
+  /* 專案卡 */
+  .project { padding: 0 0 8px 10px; margin-bottom: 8px; border-left: 2px solid var(--line); break-inside: avoid; position: relative; }
+  .project::before {
+    content: ""; position: absolute; left: -2px; top: 2px; width: 2px; height: 16px; background: var(--accent);
+  }
+  .project-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .project-title { font-weight: bold; font-size: 10.4pt; color: var(--ink); }
+  .date { font-size: 8.3pt; color: var(--muted); white-space: nowrap; font-family: "Segoe UI", sans-serif; }
+  .role { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 1px; font-size: 8.5pt; color: var(--muted); }
+  .tag {
+    background: var(--accent-soft); color: var(--accent); font-weight: bold;
+    font-size: 7.8pt; padding: 0 7px; border-radius: 999px; line-height: 1.7;
+  }
+  .role a { color: var(--accent); font-weight: bold; }
+  .tech { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
+  .tech span {
+    font-size: 7.4pt; color: var(--muted); border: 1px solid var(--line);
+    border-radius: 3px; padding: 0 5px; line-height: 1.6; background: #fff;
+  }
+  .hl { color: var(--accent); font-weight: bold; }
 
-  .skills { break-inside: avoid; display: grid; grid-template-columns: 7.2em 1fr; gap: 2px 10px; }
-  .skills dt { font-weight: bold; }
-  .skills dd { margin: 0; }
-  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; }
+  /* 經歷時間軸 */
+  .timeline { position: relative; padding-left: 14px; }
+  .timeline::before { content: ""; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 1px; background: var(--line); }
+  .tl-item { position: relative; margin-bottom: 7px; break-inside: avoid; }
+  .tl-item::before {
+    content: ""; position: absolute; left: -14px; top: 4px; width: 7px; height: 7px;
+    border-radius: 50%; background: #fff; border: 2px solid var(--accent);
+  }
+  .tl-head { display: flex; justify-content: space-between; gap: 10px; }
+  .tl-title { font-weight: bold; color: var(--ink); }
+  .tl-org { font-size: 8.5pt; color: var(--muted); }
+
+  /* 右側欄 */
+  .side .sec-title { font-size: 11pt; }
+  .edu-school { font-weight: bold; color: var(--ink); font-size: 10.2pt; }
+  .edu-detail { font-size: 8.6pt; color: var(--muted); }
+  .cert { margin-bottom: 6px; }
+  .cert b { display: block; color: var(--ink); }
+  .cert span { font-size: 8.3pt; color: var(--muted); }
+  .skill-group { margin-bottom: 7px; break-inside: avoid; }
+  .skill-group h4 { margin: 0 0 3px; font-size: 8.6pt; color: var(--accent); letter-spacing: 0.04em; }
+  .chips { display: flex; flex-wrap: wrap; gap: 3px; }
+  .chips span {
+    font-size: 7.9pt; background: #fff; border: 1px solid var(--line);
+    border-radius: 999px; padding: 0 7px; line-height: 1.75; color: var(--text);
+  }
+  .chips .strong { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .kv { display: grid; grid-template-columns: 3.2em 1fr; gap: 2px 6px; font-size: 8.6pt; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; color: var(--ink); }
+  .portfolio-card {
+    margin-top: 4px; background: var(--ink); color: var(--on-dark);
+    border-radius: 6px; padding: 8px 10px; font-size: 8.4pt; break-inside: avoid;
+  }
+  .portfolio-card b { display: block; color: #f08a6c; font-size: 9.2pt; margin-bottom: 1px; }
+  .portfolio-card a { color: #fff; text-decoration: underline; text-decoration-color: var(--accent); }
 </style>
 </head>
 <body>
 
-<header>
-  <h1>楊祐瑜<small>Mark Yang</small></h1>
-  <p class="headline">AI 應用開發／資料分析｜實習生、初級工程師</p>
-  <div class="contact">
-    <span>✉ y7632457@gmail.com</span>
-    <span>☎ 0979-982-811</span>
-    <span>📍 桃園市</span>
-    <a href="https://mark-yang-profile.vercel.app/">作品集 mark-yang-profile.vercel.app</a>
-    <a href="https://github.com/Markisfishing">GitHub github.com/Markisfishing</a>
+<!-- 頁首：姓名、定位、聯絡方式 -->
+<header class="hero">
+  <div class="hero-kicker">Resume · Intelligent Computing &amp; Big Data</div>
+  <h1>楊祐瑜<span class="en">Mark Yang</span></h1>
+  <p class="hero-role">把資料與 LLM workflow 做成能實際使用的 AI 應用<span>｜</span>AI 應用開發・資料分析</p>
+  <div class="hero-contact">
+    <span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>y7632457@gmail.com</span>
+    <span><svg viewBox="0 0 24 24"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg>0979-982-811</span>
+    <span><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>桃園市</span>
+    <span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><a href="https://mark-yang-profile.vercel.app/">mark-yang-profile.vercel.app</a></span>
+    <span><svg viewBox="0 0 24 24"><path d="M9 19c-4 1.5-4-2-6-2.5M15 21v-3.5a3 3 0 0 0-.9-2.4c3-.3 6.1-1.5 6.1-6.6a5 5 0 0 0-1.4-3.6 4.7 4.7 0 0 0-.1-3.5s-1.1-.3-3.7 1.4a12.6 12.6 0 0 0-6.6 0C5.8 1.1 4.7 1.4 4.7 1.4a4.7 4.7 0 0 0-.1 3.5A5 5 0 0 0 3.2 8.5c0 5.1 3.1 6.3 6.1 6.6a3 3 0 0 0-.9 2.4V21"/></svg><a href="https://github.com/Markisfishing">github.com/Markisfishing</a></span>
   </div>
+  <div class="hero-badge">2027 實習・錄取後可隨時到職</div>
 </header>
 
-<section>
-  <h2>簡介</h2>
-  <p class="summary">中原大學智慧運算與大數據學士班在學，輔修電子相關領域。專長是 Python 資料處理、機器學習與 LLM／AI Agent 應用，做過三個專案：AI 程式學習診斷平台 CodeMind（主要開發者）、社群貼文爆紅預測（組長，LightGBM 測試 AUC 0.7227），以及獨立開發、已上線的全端分析網站 Threads Analyzer。持有證券商業務員證照，希望把 AI 與資料分析用在金融科技等實務場景，參與 AI 導入、系統開發與流程優化。</p>
-</section>
-
-<div class="two-col">
-  <section>
-    <h2>學歷</h2>
-    <div class="item">
-      <div class="item-head">
-        <span class="item-title">中原大學</span>
-        <span class="item-date">2023/9 – 2027/6（預計）</span>
-      </div>
-      <div class="item-sub">智慧運算與大數據學士班｜輔修電子相關領域</div>
-    </div>
-  </section>
-
-  <section>
-    <h2>證照與語言</h2>
-    <ul>
-      <li>證券商業務員（證券暨期貨市場發展基金會，2026/3）</li>
-      <li>TOEIC 585；英文聽說讀寫中等</li>
-    </ul>
-  </section>
+<!-- 成果數字條：面試官第一眼看到的量化成果 -->
+<div class="stats">
+  <div class="stat"><b>0.7227</b><small>LightGBM 測試 AUC<br />SNA 爆紅預測</small></div>
+  <div class="stat"><b>54.9%</b><small>Top-1,000 候選命中率<br />SNA 爆紅預測</small></div>
+  <div class="stat"><b>4</b><small>整合子系統<br />CodeMind 教學平台</small></div>
+  <div class="stat"><b>Live</b><small>獨立開發並上線<br />Threads Analyzer</small></div>
 </div>
 
-<section>
-  <h2>專案經驗</h2>
+<div class="layout">
 
-  <div class="item">
-    <div class="item-head">
-      <span class="item-title">CodeMind／AI 程式學習與弱點診斷平台</span>
-      <span class="item-date">2026/3 – 進行中</span>
+  <!-- 左欄：簡介、專案、經歷 -->
+  <main class="main">
+    <section class="sec">
+      <h2 class="sec-title">簡介 <small>Profile</small></h2>
+      <p class="summary">中原大學智慧運算與大數據學士班在學，輔修電子相關領域。專長是 <b>Python 資料處理、機器學習與 LLM／AI Agent 應用</b>，習慣把模型和流程做成真正能用的系統，並用測試與數據檢查成果。持有證券商業務員證照，希望把 AI 與資料分析用在<b>金融科技</b>等實務場景，參與 AI 導入、系統開發與流程優化。</p>
+    </section>
+
+    <section class="sec">
+      <h2 class="sec-title">專案經驗 <small>Projects</small></h2>
+
+      <article class="project">
+        <div class="project-head">
+          <span class="project-title">CodeMind／AI 程式學習與弱點診斷平台</span>
+          <span class="date">2026/3 – 進行中</span>
+        </div>
+        <div class="role"><span class="tag">主要開發者</span>團隊專題｜Teacher Web、後端教學流程、弱點診斷整合</div>
+        <ul>
+          <li>整合 VS Code 學生端、教師平台、AI 輔導 Agent 與診斷服務 <span class="hl">4 個子系統</span>，串起「作業 → 繳交 → 執行紀錄 → 診斷 → 教師介入」流程。</li>
+          <li>建置課程、班級、教材、題庫、作業、即時課堂與學習歷程，並實作教師／班級／學生的資料權限隔離。</li>
+          <li>設計蘇格拉底式提示、Agent 協助層級、教材引用與洩題防護，讓 AI 回應依課程政策與學生狀態調整。</li>
+          <li>以知識圖譜、R-GCN、GraphCodeBERT 特徵建立弱點診斷模型，FastAPI 提供推論，並以消融實驗與可重現測試檢查模型限制。</li>
+        </ul>
+        <div class="tech"><span>Python</span><span>FastAPI</span><span>R-GCN</span><span>GraphCodeBERT</span><span>Knowledge Graph</span><span>LLM</span><span>pytest</span><span>Vitest</span><span>Playwright E2E</span></div>
+      </article>
+
+      <article class="project">
+        <div class="project-head">
+          <span class="project-title">SNA 社群貼文爆紅預測與內容策略分析</span>
+          <span class="date">2026/3 – 2026/6</span>
+        </div>
+        <div class="role"><span class="tag">組長</span>團隊專題｜指標設計、資料清理、模型比較、專案方向與每週進度</div>
+        <ul>
+          <li>設計加權互動指標（Reaction ×1＋Comment ×13.5＋Share ×20），以同月同類別前 5% 定義爆紅貼文。</li>
+          <li>比較 Logistic Regression 與 LightGBM，LightGBM 達 <span class="hl">Test AUC 0.7227</span>、<span class="hl">AP 0.1731</span>、<span class="hl">Top-1,000 命中率 54.9%</span>。</li>
+          <li>以 Degree、Betweenness、PageRank、Community Detection 分析傳播網絡，再用 Support、Viral Rate、Lift 產出可解釋的內容建議。</li>
+        </ul>
+        <div class="tech"><span>Python</span><span>Pandas</span><span>LightGBM</span><span>NetworkX</span><span>CSV／Parquet</span><span>Gephi／Neo4j</span></div>
+      </article>
+
+      <article class="project">
+        <div class="project-head">
+          <span class="project-title">Threads Analyzer／社群貼文互動分析平台</span>
+          <span class="date">2026/11</span>
+        </div>
+        <div class="role"><span class="tag">獨立開發</span>個人專案｜全端、分析流程與測試（搭配 Claude Code）｜<a href="https://threads-analyzer-murex.vercel.app/">已上線 ↗</a></div>
+        <ul>
+          <li>輸入公開 Threads 帳號即產出互動報告：總覽指標、Top 5 貼文、發文時段熱力圖、多帳號比較，可匯出 Excel／CSV／JSON。</li>
+          <li>以 IQR 離群值、Spearman 相關、jieba＋TF-IDF 比較高／中／低互動組的文字特徵。</li>
+          <li>LLM 建議必須標註每個數字的資料來源，程式逐一核對，不通過就改用規則模板，避免 AI 編造數據。</li>
+        </ul>
+        <div class="tech"><span>Next.js</span><span>Supabase</span><span>PostgreSQL RLS</span><span>Playwright</span><span>GitHub Actions</span><span>Groq</span><span>Vercel</span></div>
+      </article>
+    </section>
+
+    <section class="sec">
+      <h2 class="sec-title">工作與志工經歷 <small>Experience</small></h2>
+      <div class="timeline">
+        <div class="tl-item">
+          <div class="tl-head"><span class="tl-title">行政活動支援工讀生</span><span class="date">2025/9 – 迄今</span></div>
+          <div class="tl-org">中原大學服務學習中心</div>
+          <p>協助行政作業、表單與文件整理、報表彙整及校內活動支援，與老師、行政單位和學生協調活動流程。</p>
+        </div>
+        <div class="tl-item">
+          <div class="tl-head"><span class="tl-title">柬埔寨海外英文志工</span><span class="date">2025/8 – 2025/9</span></div>
+          <p>以圖片、遊戲與互動方式教英文，並引導當地高中生設計教學活動、再教給孩童；在資源有限的環境中完成任務。</p>
+        </div>
+        <div class="tl-item">
+          <div class="tl-head"><span class="tl-title">會計師助理</span><span class="date">2024/7 – 2024/8</span></div>
+          <div class="tl-org">聯慷會計師事務所</div>
+          <p>協助文件整理、資料處理與行政支援，熟悉基礎辦公流程。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 右欄：學歷、證照、技能、求職條件 -->
+  <aside class="side">
+    <section class="sec">
+      <h2 class="sec-title">學歷 <small>Education</small></h2>
+      <div class="edu-school">中原大學</div>
+      <div class="edu-detail">智慧運算與大數據學士班<br />輔修電子相關領域<br />2023/9 – 2027/6（預計）</div>
+    </section>
+
+    <section class="sec">
+      <h2 class="sec-title">證照 <small>Licenses</small></h2>
+      <div class="cert"><b>證券商業務員</b><span>證券暨期貨市場發展基金會・2026/3</span></div>
+      <div class="cert"><b>TOEIC 585</b><span>英文聽說讀寫：中等</span></div>
+    </section>
+
+    <section class="sec">
+      <h2 class="sec-title">技能 <small>Skills</small></h2>
+      <div class="skill-group">
+        <h4>程式語言</h4>
+        <div class="chips"><span class="strong">Python</span><span>JavaScript</span><span>C／C++ 基礎</span></div>
+      </div>
+      <div class="skill-group">
+        <h4>資料分析</h4>
+        <div class="chips"><span class="strong">Pandas</span><span>NumPy</span><span>資料清理</span><span>模型評估</span><span>資料視覺化</span><span>NetworkX</span></div>
+      </div>
+      <div class="skill-group">
+        <h4>機器學習</h4>
+        <div class="chips"><span class="strong">LightGBM</span><span>Logistic Regression</span><span>PyTorch</span><span>Deep Learning</span><span>R-GCN</span></div>
+      </div>
+      <div class="skill-group">
+        <h4>LLM／Agent</h4>
+        <div class="chips"><span class="strong">AI Agent</span><span>Prompt 設計</span><span>LLM workflow</span><span>GraphCodeBERT</span><span>Knowledge Graph</span><span>KGNN-KT</span></div>
+      </div>
+      <div class="skill-group">
+        <h4>系統與工具</h4>
+        <div class="chips"><span>FastAPI</span><span>Next.js</span><span>Supabase</span><span>Docker</span><span>Qdrant</span><span>Gradio</span><span>Streamlit</span><span>Git</span></div>
+      </div>
+      <div class="skill-group">
+        <h4>學習中</h4>
+        <div class="chips"><span>n8n 自動化</span><span>Agent 工作流程</span><span>資料庫設計</span></div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h2 class="sec-title">求職方向 <small>Looking for</small></h2>
+      <dl class="kv">
+        <dt>性質</dt><dd>實習、全職</dd>
+        <dt>職類</dt><dd>數據分析、AI 工程、助理工程師</dd>
+        <dt>地點</dt><dd>桃園、台北、新北、台中，可遠端</dd>
+      </dl>
+    </section>
+
+    <div class="portfolio-card">
+      <b>看作品實際畫面</b>
+      作品截圖、互動小工具與 AI 履歷問答：<br /><a href="https://mark-yang-profile.vercel.app/">mark-yang-profile.vercel.app</a>
     </div>
-    <div class="item-sub">團隊專題｜主要開發者：Teacher Web、後端教學流程、弱點診斷整合</div>
-    <ul>
-      <li>整合 VS Code 學生端、教師管理平台、AI 輔導 Agent 與弱點診斷服務 <span class="metrics">4 個子系統</span>，串起「作業 → 繳交 → 執行紀錄 → 診斷 → 教師介入」流程。</li>
-      <li>建置課程、班級、教材、題庫、作業、即時課堂與學習歷程功能，並實作教師／班級／學生的資料權限隔離。</li>
-      <li>設計蘇格拉底式提示、Agent 協助層級、教材引用與洩題防護，讓 AI 回應依課程政策與學生狀態調整。</li>
-      <li>以知識圖譜、R-GCN、GraphCodeBERT 特徵建立弱點診斷模型，透過 FastAPI 提供推論，並以消融實驗與可重現測試檢查模型限制。</li>
-    </ul>
-    <div class="stack"><b>技術：</b>Python、FastAPI、R-GCN、GraphCodeBERT、Knowledge Graph、LLM、pytest、Vitest、Playwright E2E</div>
-  </div>
-
-  <div class="item">
-    <div class="item-head">
-      <span class="item-title">SNA 社群貼文爆紅預測與內容策略分析</span>
-      <span class="item-date">2026/3 – 2026/6</span>
-    </div>
-    <div class="item-sub">團隊專題｜組長：加權指標設計、資料清理、模型比較、專案方向與每週進度規劃</div>
-    <ul>
-      <li>設計加權互動指標（Reaction ×1＋Comment ×13.5＋Share ×20），以同月同類別前 5% 定義爆紅貼文。</li>
-      <li>比較 Logistic Regression 與 LightGBM，LightGBM 達 <span class="metrics">Test AUC 0.7227</span> <span class="metrics">Test AP 0.1731</span> <span class="metrics">Top-1,000 命中率 54.9%</span>。</li>
-      <li>將貼文轉為節點與邊做社會網絡分析，以 Degree、Betweenness、PageRank、Community Detection 觀察傳播關係；再用 Support、Viral Rate、Lift 產出可解釋的內容建議。</li>
-    </ul>
-    <div class="stack"><b>技術：</b>Python、Pandas、LightGBM、NetworkX、CSV／Parquet、Gephi／Neo4j 前置資料整理</div>
-  </div>
-
-  <div class="item">
-    <div class="item-head">
-      <span class="item-title">Threads Analyzer／社群貼文互動分析平台</span>
-      <span class="item-date">2026/11</span>
-    </div>
-    <div class="item-sub">個人專案｜獨立完成全端開發、分析流程與測試（搭配 Claude Code 協作）｜<a href="https://threads-analyzer-murex.vercel.app/">已上線</a></div>
-    <ul>
-      <li>輸入公開 Threads 帳號即產出互動報告：總覽指標、Top 5 貼文、發文時段熱力圖、多帳號比較，並可匯出 Excel／CSV／JSON。</li>
-      <li>分析方法：IQR 離群值、Spearman 相關、jieba＋TF-IDF，依分數三分位切出高／中／低互動組比較文字特徵。</li>
-      <li>LLM 策略建議必須標註每個數字的資料來源，程式逐一核對數值，不通過就改用規則模板，避免 AI 編造數據。</li>
-    </ul>
-    <div class="stack"><b>技術：</b>Next.js、Vercel、Supabase（PostgreSQL、Row Level Security）、Python Playwright、GitHub Actions、Groq</div>
-  </div>
-</section>
-
-<section class="keep">
-  <h2>技能</h2>
-  <dl class="skills">
-    <dt>程式語言</dt><dd>Python（熟練）、JavaScript、C／C++（基礎，完成德州撲克相關程式）</dd>
-    <dt>資料分析</dt><dd>Pandas、NumPy、資料清理與前處理、模型評估、資料視覺化、社會網絡分析（NetworkX）</dd>
-    <dt>機器學習</dt><dd>LightGBM、Logistic Regression、Deep Learning、PyTorch、R-GCN</dd>
-    <dt>LLM／Agent</dt><dd>AI Agent 開發、Prompt 設計、LLM workflow、GraphCodeBERT、Knowledge Graph、KGNN-KT</dd>
-    <dt>系統與工具</dt><dd>FastAPI、Next.js、Supabase、Docker、Qdrant、Gradio、Streamlit、Git、Vercel</dd>
-    <dt>學習中</dt><dd>n8n 自動化、AI Agent 工作流程、前後端整合與資料庫設計</dd>
-  </dl>
-</section>
-
-
-<section>
-  <h2>工作與志工經歷</h2>
-
-  <div class="item">
-    <div class="item-head">
-      <span class="item-title">行政活動支援工讀生｜中原大學服務學習中心</span>
-      <span class="item-date">2025/9 – 迄今</span>
-    </div>
-    <p>協助行政作業、表單與文件整理、報表彙整及校內活動支援，與老師、行政單位和學生協調活動流程。</p>
-  </div>
-
-  <div class="item">
-    <div class="item-head">
-      <span class="item-title">柬埔寨海外英文志工</span>
-      <span class="item-date">2025/8 – 2025/9</span>
-    </div>
-    <p>以圖片、遊戲與互動方式進行英文教學，並引導當地高中生設計教學活動、再教給孩童；在資源有限的環境中完成任務，培養跨文化溝通與現場應變能力。</p>
-  </div>
-
-  <div class="item">
-    <div class="item-head">
-      <span class="item-title">會計師助理｜聯慷會計師事務所</span>
-      <span class="item-date">2024/7 – 2024/8</span>
-    </div>
-    <p>協助文件整理、資料處理與行政支援，熟悉基礎辦公流程。</p>
-  </div>
-</section>
-
-<section>
-  <h2>求職方向</h2>
-  <p>實習或全職｜數據分析、AI 工程、助理工程師｜桃園、台北、新北、台中，可遠端｜錄取後隨時可上班</p>
-</section>
+  </aside>
+</div>
 
 </body>
 </html>
