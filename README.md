@@ -105,6 +105,16 @@ npm run preview
 
 `npm run build` 會打包到 `dist/`，`npm run preview` 用打包好的檔案開在 <http://localhost:4173>。也可以在打包後用 `npm start`，以 `server.js` 在 <http://localhost:3000> 提供 `dist/`。
 
+## 更新履歷 PDF
+
+網站「下載履歷」的檔案是 `public/assets/mark-yang-resume.pdf`，由 `resume/resume.html` 產生。修改 HTML 後執行：
+
+```bash
+npm run resume:pdf
+```
+
+腳本會用本機的 Edge 或 Chrome 無頭模式轉檔（找不到時可用環境變數 `CHROME_PATH` 指定）。這是公開版履歷，不放性別、年齡、完整地址、出生日期，也不附證照與成績單掃描檔。
+
 ## 留言板管理
 
 留言存在 Supabase 的 `comments` 資料表（結構在 `supabase/migrations/`），目前直接在 Supabase 後台的 Table Editor 管理：

@@ -1,0 +1,199 @@
+<!doctype html>
+<!--
+  履歷原稿（網站公開下載版）
+  用途：轉成 public/assets/mark-yang-resume.pdf 給網站「下載履歷」按鈕使用
+  公開版刻意不放：性別、年齡、兵役、完整地址、駕照、出生日期、證照與成績單掃描檔
+  重新產生 PDF：npm run resume:pdf
+  這個檔案不是 Vite 入口，不會被打包進網站
+-->
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<title>楊祐瑜 Mark Yang｜履歷</title>
+<style>
+  @page { size: A4; margin: 14mm 15mm; }
+  :root {
+    --ink: #1d232b;
+    --muted: #5b6570;
+    --accent: #0f6e78;
+    --line: #d5dadf;
+    --chip: #eef4f5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+    color: var(--ink);
+    font-size: 9.6pt;
+    line-height: 1.5;
+  }
+  a { color: var(--accent); text-decoration: none; }
+
+  header { border-bottom: 2px solid var(--accent); padding-bottom: 8px; margin-bottom: 10px; }
+  h1 { font-size: 21pt; margin: 0; letter-spacing: 0.04em; }
+  h1 small { font-size: 12pt; color: var(--muted); font-weight: normal; margin-left: 8px; letter-spacing: 0; }
+  .headline { font-size: 11pt; font-weight: bold; color: var(--accent); margin: 2px 0 6px; }
+  .contact { display: flex; flex-wrap: wrap; gap: 2px 16px; color: var(--muted); font-size: 9pt; }
+
+  section { margin-top: 11px; }
+  h2 {
+    font-size: 11.5pt; color: var(--accent); margin: 0 0 5px;
+    border-bottom: 1px solid var(--line); padding-bottom: 2px;
+  }
+  h2 { break-after: avoid; }
+  .keep { break-inside: avoid; }
+  p { margin: 0; }
+  .summary { text-align: justify; }
+
+  .item { margin-bottom: 8px; break-inside: avoid; }
+  .item-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .item-title { font-weight: bold; font-size: 10.2pt; }
+  .item-date { color: var(--muted); font-size: 9pt; white-space: nowrap; }
+  .item-sub { color: var(--muted); font-size: 9pt; margin-bottom: 2px; }
+  ul { margin: 2px 0 0; padding-left: 16px; }
+  li { margin: 1px 0; }
+  .stack { font-size: 8.8pt; color: var(--muted); margin-top: 2px; }
+  .stack b { color: var(--ink); }
+  .metrics { display: inline-block; background: var(--chip); border-radius: 3px; padding: 0 5px; font-weight: bold; color: var(--accent); }
+
+  .skills { break-inside: avoid; display: grid; grid-template-columns: 7.2em 1fr; gap: 2px 10px; }
+  .skills dt { font-weight: bold; }
+  .skills dd { margin: 0; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>楊祐瑜<small>Mark Yang</small></h1>
+  <p class="headline">AI 應用開發／資料分析｜實習生、初級工程師</p>
+  <div class="contact">
+    <span>✉ y7632457@gmail.com</span>
+    <span>☎ 0979-982-811</span>
+    <span>📍 桃園市</span>
+    <a href="https://mark-yang-profile.vercel.app/">作品集 mark-yang-profile.vercel.app</a>
+    <a href="https://github.com/Markisfishing">GitHub github.com/Markisfishing</a>
+  </div>
+</header>
+
+<section>
+  <h2>簡介</h2>
+  <p class="summary">中原大學智慧運算與大數據學士班在學，輔修電子相關領域。專長是 Python 資料處理、機器學習與 LLM／AI Agent 應用，做過三個專案：AI 程式學習診斷平台 CodeMind（主要開發者）、社群貼文爆紅預測（組長，LightGBM 測試 AUC 0.7227），以及獨立開發、已上線的全端分析網站 Threads Analyzer。持有證券商業務員證照，希望把 AI 與資料分析用在金融科技等實務場景，參與 AI 導入、系統開發與流程優化。</p>
+</section>
+
+<div class="two-col">
+  <section>
+    <h2>學歷</h2>
+    <div class="item">
+      <div class="item-head">
+        <span class="item-title">中原大學</span>
+        <span class="item-date">2023/9 – 2027/6（預計）</span>
+      </div>
+      <div class="item-sub">智慧運算與大數據學士班｜輔修電子相關領域</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>證照與語言</h2>
+    <ul>
+      <li>證券商業務員（證券暨期貨市場發展基金會，2026/3）</li>
+      <li>TOEIC 585；英文聽說讀寫中等</li>
+    </ul>
+  </section>
+</div>
+
+<section>
+  <h2>專案經驗</h2>
+
+  <div class="item">
+    <div class="item-head">
+      <span class="item-title">CodeMind／AI 程式學習與弱點診斷平台</span>
+      <span class="item-date">2026/3 – 進行中</span>
+    </div>
+    <div class="item-sub">團隊專題｜主要開發者：Teacher Web、後端教學流程、弱點診斷整合</div>
+    <ul>
+      <li>整合 VS Code 學生端、教師管理平台、AI 輔導 Agent 與弱點診斷服務 <span class="metrics">4 個子系統</span>，串起「作業 → 繳交 → 執行紀錄 → 診斷 → 教師介入」流程。</li>
+      <li>建置課程、班級、教材、題庫、作業、即時課堂與學習歷程功能，並實作教師／班級／學生的資料權限隔離。</li>
+      <li>設計蘇格拉底式提示、Agent 協助層級、教材引用與洩題防護，讓 AI 回應依課程政策與學生狀態調整。</li>
+      <li>以知識圖譜、R-GCN、GraphCodeBERT 特徵建立弱點診斷模型，透過 FastAPI 提供推論，並以消融實驗與可重現測試檢查模型限制。</li>
+    </ul>
+    <div class="stack"><b>技術：</b>Python、FastAPI、R-GCN、GraphCodeBERT、Knowledge Graph、LLM、pytest、Vitest、Playwright E2E</div>
+  </div>
+
+  <div class="item">
+    <div class="item-head">
+      <span class="item-title">SNA 社群貼文爆紅預測與內容策略分析</span>
+      <span class="item-date">2026/3 – 2026/6</span>
+    </div>
+    <div class="item-sub">團隊專題｜組長：加權指標設計、資料清理、模型比較、專案方向與每週進度規劃</div>
+    <ul>
+      <li>設計加權互動指標（Reaction ×1＋Comment ×13.5＋Share ×20），以同月同類別前 5% 定義爆紅貼文。</li>
+      <li>比較 Logistic Regression 與 LightGBM，LightGBM 達 <span class="metrics">Test AUC 0.7227</span> <span class="metrics">Test AP 0.1731</span> <span class="metrics">Top-1,000 命中率 54.9%</span>。</li>
+      <li>將貼文轉為節點與邊做社會網絡分析，以 Degree、Betweenness、PageRank、Community Detection 觀察傳播關係；再用 Support、Viral Rate、Lift 產出可解釋的內容建議。</li>
+    </ul>
+    <div class="stack"><b>技術：</b>Python、Pandas、LightGBM、NetworkX、CSV／Parquet、Gephi／Neo4j 前置資料整理</div>
+  </div>
+
+  <div class="item">
+    <div class="item-head">
+      <span class="item-title">Threads Analyzer／社群貼文互動分析平台</span>
+      <span class="item-date">2026/11</span>
+    </div>
+    <div class="item-sub">個人專案｜獨立完成全端開發、分析流程與測試（搭配 Claude Code 協作）｜<a href="https://threads-analyzer-murex.vercel.app/">已上線</a></div>
+    <ul>
+      <li>輸入公開 Threads 帳號即產出互動報告：總覽指標、Top 5 貼文、發文時段熱力圖、多帳號比較，並可匯出 Excel／CSV／JSON。</li>
+      <li>分析方法：IQR 離群值、Spearman 相關、jieba＋TF-IDF，依分數三分位切出高／中／低互動組比較文字特徵。</li>
+      <li>LLM 策略建議必須標註每個數字的資料來源，程式逐一核對數值，不通過就改用規則模板，避免 AI 編造數據。</li>
+    </ul>
+    <div class="stack"><b>技術：</b>Next.js、Vercel、Supabase（PostgreSQL、Row Level Security）、Python Playwright、GitHub Actions、Groq</div>
+  </div>
+</section>
+
+<section class="keep">
+  <h2>技能</h2>
+  <dl class="skills">
+    <dt>程式語言</dt><dd>Python（熟練）、JavaScript、C／C++（基礎，完成德州撲克相關程式）</dd>
+    <dt>資料分析</dt><dd>Pandas、NumPy、資料清理與前處理、模型評估、資料視覺化、社會網絡分析（NetworkX）</dd>
+    <dt>機器學習</dt><dd>LightGBM、Logistic Regression、Deep Learning、PyTorch、R-GCN</dd>
+    <dt>LLM／Agent</dt><dd>AI Agent 開發、Prompt 設計、LLM workflow、GraphCodeBERT、Knowledge Graph、KGNN-KT</dd>
+    <dt>系統與工具</dt><dd>FastAPI、Next.js、Supabase、Docker、Qdrant、Gradio、Streamlit、Git、Vercel</dd>
+    <dt>學習中</dt><dd>n8n 自動化、AI Agent 工作流程、前後端整合與資料庫設計</dd>
+  </dl>
+</section>
+
+
+<section>
+  <h2>工作與志工經歷</h2>
+
+  <div class="item">
+    <div class="item-head">
+      <span class="item-title">行政活動支援工讀生｜中原大學服務學習中心</span>
+      <span class="item-date">2025/9 – 迄今</span>
+    </div>
+    <p>協助行政作業、表單與文件整理、報表彙整及校內活動支援，與老師、行政單位和學生協調活動流程。</p>
+  </div>
+
+  <div class="item">
+    <div class="item-head">
+      <span class="item-title">柬埔寨海外英文志工</span>
+      <span class="item-date">2025/8 – 2025/9</span>
+    </div>
+    <p>以圖片、遊戲與互動方式進行英文教學，並引導當地高中生設計教學活動、再教給孩童；在資源有限的環境中完成任務，培養跨文化溝通與現場應變能力。</p>
+  </div>
+
+  <div class="item">
+    <div class="item-head">
+      <span class="item-title">會計師助理｜聯慷會計師事務所</span>
+      <span class="item-date">2024/7 – 2024/8</span>
+    </div>
+    <p>協助文件整理、資料處理與行政支援，熟悉基礎辦公流程。</p>
+  </div>
+</section>
+
+<section>
+  <h2>求職方向</h2>
+  <p>實習或全職｜數據分析、AI 工程、助理工程師｜桃園、台北、新北、台中，可遠端｜錄取後隨時可上班</p>
+</section>
+
+</body>
+</html>
