@@ -5,7 +5,7 @@ Core positioning:
 - Chinese name: 楊祐瑜
 - English name: Mark Yang
 - Target: internship opportunities where he can keep building and learning through real projects
-- Education: Intelligent Computing and Big Data, Chung Yuan Christian University (2023/9 – expected 2027/6), with a minor in electronics-related fields
+- Education: Intelligent Computing and Big Data, Chung Yuan Christian University (2023/9 – expected 2027/6)
 - Certifications: Securities Specialist license (證券商業務員, Securities and Futures Institute, 2026/3); TOEIC 585
 - Career interest: internships or entry-level roles in data analysis, AI engineering, or assistant engineering, especially applying AI and data analysis to fintech; open to Taoyuan, Taipei, New Taipei, Taichung, or remote
 - GitHub: https://github.com/Markisfishing
@@ -80,6 +80,14 @@ Threads Analyzer project:
 - Architecture: Next.js on Vercel, Supabase (Auth, PostgreSQL, Row Level Security), and a Python worker using Playwright, triggered through GitHub Actions.
 - Validation: pytest, Vitest, Playwright E2E, and integration tests against a real database; the repo's AI_LOG.md records mistakes found in AI-generated code (RLS recursion, cancellation race condition, a loophole in LLM number checking) and how they were fixed.
 - Limits stated honestly: impressions are not available, so engagement rate uses follower count; it is a demo for learning purposes, not a commercial product.
+
+Howder Electronics (厚達電子) industry-academia project:
+- Built in an industry-academia collaboration course (2026/11 – in progress), developed solo with Claude Code as an AI coding assistant. Howder Electronics is a terminal block manufacturer; the system is an internal web tool for its sales department.
+- Workflow: import a prepared Excel/CSV list of potential customers ranked by star rating, let sales staff review and claim companies (a claim locks the company for other staff), batch-generate AI invitation emails, send only after the sales person previews and approves, then track replies and compare reply rates by list source.
+- AI email writing can switch between a local LLM (Ollama) and Groq; prompts are versioned files and require the model not to invent track records, prices, certifications, or delivery times, using only the provided company data.
+- Safety rules: the system never sends email automatically. Only approved drafts can be sent, and backend domain rules re-check before sending to exclude unsubscribed, do-not-contact, locked-by-another-salesperson, and contacted-within-14-days recipients.
+- Architecture: React 19 + TypeScript frontend; FastAPI, SQLAlchemy, Alembic, and PostgreSQL backend with a PostgreSQL job queue (SKIP LOCKED) for draft generation and sending; KPIs defined once in database views; deployed as a demo on Vercel + Supabase with Row Level Security on all tables.
+- Validation: more than 400 backend pytest tests that never call a real LLM or mail server; 10 Architecture Decision Records document the design choices.
 
 Experience:
 - Administrative support assistant, CYCU Service-Learning Center (2025/9 – present): document organization, administrative tasks, campus event coordination, internal communication.
