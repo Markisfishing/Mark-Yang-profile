@@ -745,6 +745,11 @@ h3 {
   border-top: 0;
 }
 
+/* .section 設了 display: grid，會蓋過 hidden；不加這條的話，全部作品頁會多出一顆「返回全部作品」 */
+.project-single[hidden] {
+  display: none;
+}
+
 /* 手機、平板：返回按鈕在上、作品內容撐滿下方 */
 .back-link {
   display: inline-flex;
