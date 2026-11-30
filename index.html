@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Mark Yang / 楊祐瑜, Intelligent Computing &amp; Big Data. Projects: CodeMind AI programming learning platform, SNA viral post prediction, and Threads Analyzer social analytics."
+      content="Mark Yang / 楊祐瑜, Intelligent Computing &amp; Big Data. Projects: CodeMind AI programming learning platform, SNA viral post prediction, Threads Analyzer social analytics, and an AI lead and invitation email system for Howder Electronics."
     />
     <!-- 分頁標題跟著中英切換：app.js 依 data-i18n 換字，這裡是切換前的預設（英文） -->
     <title data-i18n="meta.title">Mark Yang | Intelligent Computing &amp; Big Data</title>
@@ -15,8 +15,8 @@
     <script>
       try { document.documentElement.dataset.theme = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); } catch (e) {}
     </script>
-    <link rel="stylesheet" href="/styles/design-tokens.css?cache-bust=20261127-gb2" />
-    <link rel="stylesheet" href="/styles/main.css?cache-bust=20261127-gb2" />
+    <link rel="stylesheet" href="/styles/design-tokens.css?cache-bust=20261130-howder" />
+    <link rel="stylesheet" href="/styles/main.css?cache-bust=20261130-howder" />
   </head>
   <body>
     <div class="site-shell">
@@ -92,7 +92,7 @@
         </section>
         </div>
 
-        <!-- 分頁：作品 · 用途：CodeMind、SNA 社群貼文爆紅預測與 Threads Analyzer 完整介紹 -->
+        <!-- 分頁：作品 · 用途：CodeMind、SNA 社群貼文爆紅預測、Threads Analyzer 與厚達電子產學專案完整介紹 -->
         <div class="page" id="projects" data-page>
         <!-- 區塊：全部作品 · 用途：每項作品一張摘要卡（截圖、標題、角色），點選只看那一項 · 不需要可整段刪掉 -->
         <section class="section" id="project-overview">
@@ -429,6 +429,115 @@
               </div>
             </article>
 
+            <!-- 厚達電子產學專案：截圖全部是本機暫時資料庫裡的虛構公司（example.com），不含客戶真實名單；
+                 系統是公司內部工具，所以不放線上 demo 與原始碼連結 -->
+            <article class="project-card" id="howder">
+              <div class="project-meta">
+                <span>React + TypeScript</span>
+                <span>FastAPI</span>
+                <span>PostgreSQL</span>
+                <span>LLM</span>
+              </div>
+              <h3 data-i18n="projects.howder.title">Lead Recommendation &amp; AI Invitation Email System / Howder Electronics</h3>
+              <p data-i18n="projects.howder.body">
+                An industry-academia project for the sales team of Howder Electronics, a terminal block manufacturer. Sales staff import a prepared list of potential customers, review and claim companies, batch-generate AI invitation emails, send them only after previewing and approving each one, and then track replies and compare how well each list source performs.
+              </p>
+              <div class="gallery" data-gallery role="group" aria-roledescription="carousel" data-i18n-label="projects.howder.galleryLabel">
+                <figure class="gallery-slide">
+                  <div class="gallery-frame">
+                    <button class="gallery-zoom" type="button" data-i18n-label="gallery.zoom">
+                      <img src="/assets/projects/howder-review.png" alt="" data-i18n-alt="projects.howder.gallery.review" />
+                    </button>
+                    <button class="gallery-prev" type="button" data-i18n-label="gallery.prev">
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
+                    </button>
+                    <button class="gallery-next" type="button" data-i18n-label="gallery.next">
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" /></svg>
+                    </button>
+                  </div>
+                  <figcaption class="gallery-caption">
+                    <span data-i18n="projects.howder.gallery.review"></span>
+                    <span class="gallery-count">1 / 4</span>
+                  </figcaption>
+                </figure>
+                <figure class="gallery-slide" hidden>
+                  <div class="gallery-frame">
+                    <button class="gallery-zoom" type="button" data-i18n-label="gallery.zoom">
+                      <img src="/assets/projects/howder-ai-draft.png" alt="" data-i18n-alt="projects.howder.gallery.draft" loading="lazy" />
+                    </button>
+                    <button class="gallery-prev" type="button" data-i18n-label="gallery.prev">
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
+                    </button>
+                    <button class="gallery-next" type="button" data-i18n-label="gallery.next">
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" /></svg>
+                    </button>
+                  </div>
+                  <figcaption class="gallery-caption">
+                    <span data-i18n="projects.howder.gallery.draft"></span>
+                    <span class="gallery-count">2 / 4</span>
+                  </figcaption>
+                </figure>
+                <figure class="gallery-slide" hidden>
+                  <div class="gallery-frame">
+                    <button class="gallery-zoom" type="button" data-i18n-label="gallery.zoom">
+                      <img src="/assets/projects/howder-cases.png" alt="" data-i18n-alt="projects.howder.gallery.cases" loading="lazy" />
+                    </button>
+                    <button class="gallery-prev" type="button" data-i18n-label="gallery.prev">
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
+                    </button>
+                    <button class="gallery-next" type="button" data-i18n-label="gallery.next">
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" /></svg>
+                    </button>
+                  </div>
+                  <figcaption class="gallery-caption">
+                    <span data-i18n="projects.howder.gallery.cases"></span>
+                    <span class="gallery-count">3 / 4</span>
+                  </figcaption>
+                </figure>
+                <figure class="gallery-slide" hidden>
+                  <div class="gallery-frame">
+                    <button class="gallery-zoom" type="button" data-i18n-label="gallery.zoom">
+                      <img src="/assets/projects/howder-overview.png" alt="" data-i18n-alt="projects.howder.gallery.overview" loading="lazy" />
+                    </button>
+                    <button class="gallery-prev" type="button" data-i18n-label="gallery.prev">
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
+                    </button>
+                    <button class="gallery-next" type="button" data-i18n-label="gallery.next">
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" /></svg>
+                    </button>
+                  </div>
+                  <figcaption class="gallery-caption">
+                    <span data-i18n="projects.howder.gallery.overview"></span>
+                    <span class="gallery-count">4 / 4</span>
+                  </figcaption>
+                </figure>
+              </div>
+              <div class="project-detail">
+                <span data-i18n="projects.howder.roleLabel">My role</span>
+                <strong data-i18n="projects.howder.contribution">Solo developer in an industry-academia course | spec, architecture, frontend, backend, database, and deployment, built with Claude Code</strong>
+              </div>
+              <ul class="project-points">
+                <li data-i18n="projects.howder.point1">Workflow: star-ranked lead list, review with keyboard shortcuts, claim locks so two salespeople never email the same company, AI drafts, approval, sending, and case follow-up with overdue reminders.</li>
+                <li data-i18n="projects.howder.point2">AI safety: the system never sends email on its own. Only approved drafts can be sent, and backend rules re-check unsubscribes, do-not-contact flags, claim locks, and 14-day resend limits right before sending. Versioned prompts forbid inventing track records, prices, or delivery times.</li>
+                <li data-i18n="projects.howder.point3">Architecture: React 19 + TypeScript frontend; FastAPI, SQLAlchemy, and PostgreSQL backend with a database job queue (SKIP LOCKED); the LLM can switch between a local Ollama model and Groq; demo deployed on Vercel + Supabase with Row Level Security on every table.</li>
+              </ul>
+              <dl class="evidence-row">
+                <div>
+                  <dt data-i18n="projects.howder.evidence.flowTitle">Sales workflow</dt>
+                  <dd data-i18n="projects.howder.evidence.flowBody">Import → review → AI draft → approve → send → follow up</dd>
+                </div>
+                <div>
+                  <dt data-i18n="projects.howder.evidence.qualityTitle">Quality validation</dt>
+                  <dd data-i18n="projects.howder.evidence.qualityBody">400+ backend pytest tests that never call a real LLM or mail server</dd>
+                </div>
+                <div>
+                  <dt data-i18n="projects.howder.evidence.adrTitle">Design records</dt>
+                  <dd data-i18n="projects.howder.evidence.adrBody">10 Architecture Decision Records explain the key trade-offs</dd>
+                </div>
+              </dl>
+              <p class="project-note" data-i18n="projects.howder.note">Screenshots use fictional demo companies; the system is an internal tool, so there is no public demo or source code.</p>
+            </article>
+
           </div>
         </section>
 
@@ -607,6 +716,6 @@
 
     <!-- 先由 Vue 畫出導覽列與作品卡，app.js 再接手中英切換、聊天與截圖；兩支都是延後執行，順序不可對調 -->
     <script type="module" src="/src/main.js"></script>
-    <script src="/app.js?cache-bust=20261127-gb2" defer></script>
+    <script src="/app.js?cache-bust=20261130-howder" defer></script>
   </body>
 </html>

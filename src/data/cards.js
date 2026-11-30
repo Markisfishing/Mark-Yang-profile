@@ -41,6 +41,19 @@ export const cardLists = {
       bodyKey: "projects.threads.contribution",
       cta: "See full details",
       ctaKey: "home.projects.cta"
+    },
+    {
+      href: "#howder",
+      navLabel: { en: "Howder AI Lead System", zh: "厚達電子 AI 開發信系統" },
+      navKey: "nav.projects.howder",
+      image: "/assets/projects/howder-review.png",
+      imageAltKey: "projects.howder.gallery.review",
+      title: "Lead Recommendation & AI Invitation Email System / Howder Electronics",
+      titleKey: "projects.howder.title",
+      body: "Solo developer in an industry-academia course | spec, architecture, frontend, backend, database, and deployment, built with Claude Code",
+      bodyKey: "projects.howder.contribution",
+      cta: "See full details",
+      ctaKey: "home.projects.cta"
     }
   ],
 

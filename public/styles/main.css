@@ -957,6 +957,13 @@ h3 {
   line-height: 1.45;
 }
 
+/* 作品補充說明（例如截圖用的是虛構資料、沒有公開 demo 的原因） */
+.project-note {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
 .project-links {
   display: flex;
   flex-wrap: wrap;
