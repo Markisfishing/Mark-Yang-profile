@@ -225,7 +225,7 @@
   <main class="main">
     <section class="sec">
       <h2 class="sec-title">簡介 <small>Profile</small></h2>
-      <p class="summary">中原大學智慧運算與大數據學士班在學，輔修電子相關領域。專長是 <b>Python 資料處理、機器學習與 LLM／AI Agent 應用</b>，習慣把模型和流程做成真正能用的系統，並用測試與數據檢查成果。持有證券商業務員證照，希望把 AI 與資料分析用在<b>金融科技</b>等實務場景，參與 AI 導入、系統開發與流程優化。</p>
+      <p class="summary">中原大學智慧運算與大數據學士班在學。專長是 <b>Python 資料處理、機器學習與 LLM／AI Agent 應用</b>，習慣把模型和流程做成真正能用的系統，並用測試與數據檢查成果。持有證券商業務員證照，希望把 AI 與資料分析用在<b>金融科技</b>等實務場景，參與 AI 導入、系統開發與流程優化。</p>
     </section>
 
     <section class="sec">
@@ -244,6 +244,20 @@
           <li>以知識圖譜、R-GCN、GraphCodeBERT 特徵建立弱點診斷模型，FastAPI 提供推論，並以消融實驗與可重現測試檢查模型限制。</li>
         </ul>
         <div class="tech"><span>Python</span><span>FastAPI</span><span>R-GCN</span><span>GraphCodeBERT</span><span>Knowledge Graph</span><span>LLM</span><span>pytest</span><span>Vitest</span><span>Playwright E2E</span></div>
+      </article>
+
+      <article class="project">
+        <div class="project-head">
+          <span class="project-title">潛在客戶推薦與 AI 邀請信系統／厚達電子</span>
+          <span class="date">2026/11 – 進行中</span>
+        </div>
+        <div class="role"><span class="tag">獨立開發</span>產學合作課程｜端子台製造商業務部內部系統，規格到部署（搭配 Claude Code）</div>
+        <ul>
+          <li>匯入 Excel／CSV 潛在客戶名單並依星級排序，業務審核、認領鎖定，批次產生 AI 邀請信，預覽核准後寄出，並追蹤回覆與各名單來源成效。</li>
+          <li>AI 寫信可在地端 Ollama 與 Groq 間切換，prompt 版本化並要求<span class="hl">不捏造實績、價格與交期</span>；系統絕不自動寄信，寄送前由後端規則排除退訂、勿聯絡與被鎖定的對象。</li>
+          <li>FastAPI + PostgreSQL 以 SKIP LOCKED 實作工作佇列，前端 React + TypeScript；後端 <span class="hl">超過 400 個 pytest 測試</span>，並以 10 份 ADR 記錄架構決策。</li>
+        </ul>
+        <div class="tech"><span>React</span><span>TypeScript</span><span>FastAPI</span><span>PostgreSQL</span><span>Ollama／Groq LLM</span><span>pytest</span><span>Vercel</span><span>Supabase RLS</span></div>
       </article>
 
       <article class="project">
@@ -298,8 +312,8 @@
     <!-- 自傳：內容依 104 履歷的自傳改寫，補上之後完成的專案 -->
     <section class="sec autobio">
       <h2 class="sec-title">自傳 <small>About Me</small></h2>
-      <p><b>學習背景</b>我就讀中原大學智慧運算與大數據學士班，並輔修電子相關領域，對 AI、資料分析與系統應用有高度興趣。課業之外，我持續用 Python、機器學習與 AI 工具做實作，習慣從一個實際問題出發，把想法一步步做成能運作的系統，也在過程中培養問題分析、邏輯思考與系統整合能力。</p>
-      <p><b>專題實作</b>在 CodeMind 專題中，我負責教師端與後端教學流程，也接觸資料前處理、Knowledge Tracing、GraphCodeBERT 與 LLM workflow，學會讓 AI 的回應配合真實的教學規則。SNA 專題我擔任組長，規劃研究方向與每週進度，從資料清理一路做到模型比較與內容建議。之後我把這套分析延伸成獨立開發的 Threads Analyzer，第一次從零完成一個上線的全端網站，也學會用測試與資料核對去檢查 AI 產生的程式與內容。</p>
+      <p><b>學習背景</b>我就讀中原大學智慧運算與大數據學士班，對 AI、資料分析與系統應用有高度興趣。課業之外，我持續用 Python、機器學習與 AI 工具做實作，習慣從一個實際問題出發，把想法一步步做成能運作的系統，也在過程中培養問題分析、邏輯思考與系統整合能力。</p>
+      <p><b>專題實作</b>在 CodeMind 專題中，我負責教師端與後端教學流程，也接觸資料前處理、Knowledge Tracing、GraphCodeBERT 與 LLM workflow，學會讓 AI 的回應配合真實的教學規則。SNA 專題我擔任組長，規劃研究方向與每週進度，從資料清理一路做到模型比較與內容建議。之後我把這套分析延伸成獨立開發的 Threads Analyzer，第一次從零完成一個上線的全端網站；在產學合作課程中，我也為厚達電子業務部開發客戶推薦與 AI 邀請信系統，學會把「AI 不能自動寄信、不能捏造內容」這類實務規則寫進後端與測試。</p>
       <p><b>工作與志工</b>在服務學習中心與會計師事務所的工讀中，我負責文件整理、行政協助與活動支援，養成細心、責任感與配合團隊完成任務的習慣。參加柬埔寨海外英文志工時，需要和不同背景的人溝通合作，並在資源有限的環境中隨機應變，提升了我的適應能力與抗壓性。</p>
       <p class="closing">我願意從基礎開始累積經驗，只要有明確的學習方向，就會投入時間把它做好。希望未來在 AI 與資料相關的工程工作中持續成長，把技術用在金融科技等實際場景，創造看得見的價值。</p>
     </section>
@@ -310,7 +324,7 @@
     <section class="sec">
       <h2 class="sec-title">學歷 <small>Education</small></h2>
       <div class="edu-school">中原大學</div>
-      <div class="edu-detail">智慧運算與大數據學士班<br />輔修電子相關領域<br />2023/9 – 2027/6（預計）</div>
+      <div class="edu-detail">智慧運算與大數據學士班<br />2023/9 – 2027/6（預計）</div>
     </section>
 
     <section class="sec">
