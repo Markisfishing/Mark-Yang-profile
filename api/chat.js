@@ -42,6 +42,9 @@ Technical strengths:
 - Social network analysis
 - Deep learning with PyTorch
 - C / C++ basics (built a Texas Hold'em related program)
+- Java basics (syntax; built a small Swing GUI repair-request form with input validation as practice)
+- SQL query syntax (learned the basics); used PostgreSQL in the Howder Electronics and Threads Analyzer projects
+- TypeScript (React + TypeScript frontend in the Howder Electronics project)
 - NetworkX
 - Automation workflows with n8n and AI Agents
 - Frontend and backend development
