@@ -28,9 +28,9 @@
       <div class="guestbook-layout">
         <!-- 區塊：填寫區 · 用途：沒登入時顯示登入表單；登入後顯示目前帳號、登出鈕與留言表單 · 不可刪（沒辦法登入與留言） -->
         <div class="tool-card guestbook-form" id="writePanel">
-        <!-- 登入表單：只有 email＋密碼，帳號由管理者在 Supabase 後台建立（不開放註冊）；密碼交給 Supabase 驗證，網頁不存 -->
+        <!-- 登入／註冊表單：email＋密碼，同一個表單切換兩種模式；密碼交給 Supabase 驗證與保存，網頁不存 -->
         <form class="guestbook-stack" id="loginForm" novalidate aria-label="登入" hidden>
-          <p class="guestbook-privacy" data-i18n="loginLead">登入後才能留言，也只有你自己改得動、刪得掉你的留言。</p>
+          <p class="guestbook-privacy" id="loginLead">登入後才能留言，也只有你自己改得動、刪得掉你的留言。</p>
           <div class="guestbook-field">
             <label for="loginEmail" data-i18n="email">Email</label>
             <input id="loginEmail" name="email" type="email" autocomplete="username" required />
@@ -39,8 +39,15 @@
             <label for="loginPassword" data-i18n="password">密碼</label>
             <input id="loginPassword" name="password" type="password" autocomplete="current-password" required />
           </div>
-          <button class="button button-primary guestbook-submit" type="submit" id="loginButton" data-i18n="login">登入</button>
+          <!-- 註冊時才出現：再輸入一次密碼，避免打錯字之後登不進去 -->
+          <div class="guestbook-field" id="confirmField" hidden>
+            <label for="loginPasswordConfirm" data-i18n="passwordConfirm">再輸入一次密碼</label>
+            <input id="loginPasswordConfirm" name="passwordConfirm" type="password" autocomplete="new-password" />
+          </div>
+          <button class="button button-primary guestbook-submit" type="submit" id="loginButton">登入</button>
           <p class="guestbook-status" id="loginStatus" role="status" aria-live="polite"></p>
+          <!-- 切換登入／註冊 -->
+          <button class="button button-ghost guestbook-switch" type="button" id="modeSwitch">還沒有帳號？註冊</button>
         </form>
         <!-- 登入後：顯示目前帳號與登出鈕 -->
         <div class="guestbook-account" id="accountBar" hidden>
@@ -96,7 +103,7 @@
     <!-- 區塊：留言邏輯 · 用途：讀留言、送留言、顯示錯誤，並跟著中英切換重畫 · 不可刪（表單和列表會沒反應） -->
     <script type="module">
       import { setupToolPage } from "/src/tool-page.js";
-      import { authReady, currentUser, currentToken, signIn, signOut, onAuthChange } from "/src/guestbook-auth.js";
+      import { authReady, currentUser, currentToken, signIn, signUp, signOut, onAuthChange } from "/src/guestbook-auth.js";
 
       const API_URL = "/api/comments";
       const TIMEOUT_MS = 8000;  // 每次請求最多等 8 秒
@@ -121,6 +128,19 @@
           "login.unavailable": "登入服務暫時連不上，請稍後再試。",
           "login.notConfigured": "登入功能暫時無法使用。",
           "login.empty": "請填 Email 與密碼。",
+          signupLead: "用 email 註冊一個帳號就能留言。email 只用來登入，不會公開。",
+          passwordConfirm: "再輸入一次密碼",
+          signup: "註冊",
+          signingUp: "註冊中…",
+          toSignup: "還沒有帳號？註冊",
+          toLogin: "已經有帳號？登入",
+          "signup.mismatch": "兩次輸入的密碼不一樣。",
+          "signup.tooShort": "密碼至少要 {n} 個字。",
+          "signup.weakPassword": "密碼太簡單了，請換一組更長、更難猜的。",
+          "signup.rateLimited": "註冊太頻繁了，請稍後再試。",
+          "signup.unavailable": "註冊服務暫時連不上，請稍後再試。",
+          "signup.notConfigured": "註冊功能暫時無法使用。",
+          "signup.checkEmail": "快完成了！請到信箱點確認信裡的連結，回來就能登入。沒收到的話，看看垃圾信件匣。",
           edit: "改",
           remove: "刪",
           save: "儲存",
@@ -180,6 +200,19 @@
           "login.unavailable": "The sign-in service is unavailable. Please try again later.",
           "login.notConfigured": "Sign-in isn't available right now.",
           "login.empty": "Please enter your email and password.",
+          signupLead: "Create an account with your email to post. Your email is only used to sign in and is never shown.",
+          passwordConfirm: "Confirm password",
+          signup: "Sign up",
+          signingUp: "Signing up…",
+          toSignup: "No account yet? Sign up",
+          toLogin: "Already have an account? Sign in",
+          "signup.mismatch": "The two passwords don't match.",
+          "signup.tooShort": "Password must be at least {n} characters.",
+          "signup.weakPassword": "That password is too weak. Please use a longer, harder-to-guess one.",
+          "signup.rateLimited": "Too many sign-ups. Please try again later.",
+          "signup.unavailable": "The sign-up service is unavailable. Please try again later.",
+          "signup.notConfigured": "Sign-up isn't available right now.",
+          "signup.checkEmail": "Almost done! Click the link in the confirmation email, then come back and sign in. Check your spam folder if it's not there.",
           edit: "Edit",
           remove: "Delete",
           save: "Save",
@@ -244,11 +277,17 @@
       const accountBar = document.getElementById("accountBar");
       const accountLabel = document.getElementById("accountLabel");
       const logoutButton = document.getElementById("logoutButton");
+      const loginLead = document.getElementById("loginLead");
+      const confirmField = document.getElementById("confirmField");
+      const loginPasswordConfirm = document.getElementById("loginPasswordConfirm");
+      const modeSwitch = document.getElementById("modeSwitch");
+      const MIN_PASSWORD = 8;  // 前端先擋太短的密碼；真正的規則在 Supabase 後台（Authentication → Sign In / Providers → Email）
 
       // 畫面狀態：重畫（例如切換語言）時照這份資料重新產生，不用再打一次 API
       // user：目前登入的人（{ email } 或 null）；editing：正在改的那一則 id；busyId：正在存或刪的那一則 id
       const state = { list: "loading", comments: [], listError: null, sending: false, formError: null, sent: false, invalid: [], cooldownUntil: 0,
-        user: null, loggingIn: false, loginError: null, editing: null, busyId: null, itemError: null };
+        // authMode：login 或 signup；loginNotice：註冊成功、等確認信的提示
+        user: null, authMode: "login", loggingIn: false, loginError: null, loginNotice: null, editing: null, busyId: null, itemError: null };
 
       // ── 存在訪客自己瀏覽器的資料（localStorage）──────────────
       // 草稿：重新整理或不小心關掉分頁，打到一半的字還在；暱稱送出後保留，下次不用再打
@@ -422,10 +461,19 @@
         accountBar.hidden = !signedIn;
         form.hidden = !signedIn;
         if (signedIn) accountLabel.textContent = t("signedInAs", { email: state.user.email });
+        const signup = state.authMode === "signup";
+        loginForm.setAttribute("aria-label", signup ? t("signup") : t("login"));
+        loginLead.textContent = signup ? t("signupLead") : t("loginLead");
+        confirmField.hidden = !signup;
+        loginPassword.autocomplete = signup ? "new-password" : "current-password";
         loginButton.disabled = state.loggingIn;
-        loginButton.textContent = state.loggingIn ? t("loggingIn") : t("login");
-        loginStatus.dataset.state = state.loginError ? "error" : "";
-        loginStatus.textContent = !authReady ? t("login.notConfigured") : state.loginError ? t(`login.${state.loginError}`) : "";
+        loginButton.textContent = state.loggingIn ? t(signup ? "signingUp" : "loggingIn") : t(signup ? "signup" : "login");
+        modeSwitch.textContent = signup ? t("toLogin") : t("toSignup");
+        modeSwitch.disabled = state.loggingIn;
+        loginStatus.dataset.state = state.loginError ? "error" : state.loginNotice ? "ok" : "";
+        loginStatus.textContent = !authReady ? t("login.notConfigured")
+          : state.loginError ? t(state.loginError, { n: MIN_PASSWORD })
+          : state.loginNotice ? t(state.loginNotice) : "";
         if (!authReady) { loginForm.hidden = false; loginButton.disabled = true; }
       }
 
@@ -676,19 +724,48 @@
         return before !== (state.user?.email ?? null);
       }
 
+      // 切換登入／註冊：清掉上一個模式的訊息與密碼
+      modeSwitch.addEventListener("click", () => {
+        state.authMode = state.authMode === "login" ? "signup" : "login";
+        state.loginError = null;
+        state.loginNotice = null;
+        loginPassword.value = "";
+        loginPasswordConfirm.value = "";
+        renderAuth();
+        loginEmail.focus();
+      });
+
       loginForm.addEventListener("submit", async (event) => {
         event.preventDefault();
         if (state.loggingIn) return;
+        const signup = state.authMode === "signup";
         const email = loginEmail.value.trim();
         const password = loginPassword.value;
-        if (!email || !password) { state.loginError = "empty"; return renderAuth(); }
+        state.loginNotice = null;
+        // 送出前先擋明顯的問題；錯誤代碼對到翻譯表的 key
+        if (!email || !password) state.loginError = "login.empty";
+        else if (signup && [...password].length < MIN_PASSWORD) state.loginError = "signup.tooShort";
+        else if (signup && password !== loginPasswordConfirm.value) state.loginError = "signup.mismatch";
+        else state.loginError = null;
+        if (state.loginError) return renderAuth();
+
         state.loggingIn = true;
-        state.loginError = null;
         renderAuth();
-        state.loginError = await signIn(email, password);
+        let done = false;
+        if (signup) {
+          const { result, error } = await signUp(email, password);
+          if (error) state.loginError = `signup.${error}`;
+          else if (result === "checkEmail") { state.loginNotice = "signup.checkEmail"; state.authMode = "login"; }
+          else done = true;
+        } else {
+          const error = await signIn(email, password);
+          if (error) state.loginError = `login.${error}`;
+          else done = true;
+        }
         state.loggingIn = false;
         loginPassword.value = "";  // 密碼不留在畫面上
-        if (!state.loginError) await afterAuthChange();
+        loginPasswordConfirm.value = "";
+        if (done) await afterAuthChange();
         else renderAuth();
       });
 

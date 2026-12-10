@@ -2173,7 +2173,8 @@ h3 {
 }
 
 .guestbook-stack[hidden],
-.guestbook-account[hidden] {
+.guestbook-account[hidden],
+.guestbook-field[hidden] {
   display: none;
 }
 
@@ -2197,7 +2198,8 @@ h3 {
 }
 
 .guestbook-list .guestbook-actions .button,
-.guestbook-account .button {
+.guestbook-account .button,
+.guestbook-switch {
   margin-top: 0;
   padding: var(--space-1) var(--space-2);
   font-size: var(--text-sm);

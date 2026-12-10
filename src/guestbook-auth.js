@@ -1,4 +1,4 @@
-// 留言板的登入（前端這一半）：email＋密碼登入、登出、拿目前的 token
+// 留言板的登入（前端這一半）：email＋密碼註冊、登入、登出、拿目前的 token
 //
 // 密碼、token 簽發、過期與重新整理全部交給 Supabase Auth，這裡一行都不自己做。
 // 網址跟公開金鑰（publishable key）從 .env.local 的 VITE_SUPABASE_URL、VITE_SUPABASE_KEY 來，
@@ -35,6 +35,28 @@ export async function signIn(email, password) {
   if (error.code === "email_not_confirmed") return "notConfirmed";
   if (error.status === 400) return "invalid";
   return "unavailable";
+}
+
+// 註冊：一樣交給 Supabase（密碼雜湊、確認信都由它處理）
+// 回傳 { result, error }：
+//   result "signedIn"   不用確認信，註冊完直接登入
+//   result "checkEmail" 要先到信箱點確認信；連結會帶回留言板
+//   error              代碼：weakPassword、rateLimited、unavailable、notConfigured
+// 已經註冊過的 email 也回 checkEmail（Supabase 不說這個 email 有沒有人用，避免被拿來查名單）
+export async function signUp(email, password) {
+  if (!supabase) return { error: "notConfigured" };
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { emailRedirectTo: `${window.location.origin}/guestbook` }
+  });
+  if (error) {
+    if (error.code === "weak_password" || /password/i.test(error.message)) return { error: "weakPassword" };
+    if (error.status === 429 || /rate limit/i.test(error.code || "")) return { error: "rateLimited" };
+    if (error.code === "user_already_exists") return { result: "checkEmail" };
+    return { error: "unavailable" };
+  }
+  return { result: data.session ? "signedIn" : "checkEmail" };
 }
 
 export async function signOut() {
