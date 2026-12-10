@@ -8,3 +8,6 @@ dist/
 # Website assets are already tracked because the deployed site needs them.
 # New local assets will not be added automatically.
 public/assets/
+
+# Supabase CLI 的暫存（專案連結資訊），不進版控
+supabase/.temp/
