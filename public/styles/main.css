@@ -2165,6 +2165,44 @@ h3 {
   gap: var(--space-3);
 }
 
+/* 填寫區裡的登入表單與留言表單：跟填寫區同樣一格一格往下排；hidden 的那一個不顯示 */
+.guestbook-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.guestbook-stack[hidden],
+.guestbook-account[hidden] {
+  display: none;
+}
+
+/* 登入後的帳號列：左邊「已登入：…」，右邊登出鈕；email 很長時會折行，不撐出橫向捲軸 */
+.guestbook-account {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+/* 自己留言下方的「改」「刪」與編輯時的「儲存」「取消」：小一號的文字鈕 */
+.guestbook-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.guestbook-list .guestbook-actions .button,
+.guestbook-account .button {
+  margin-top: 0;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-sm);
+}
+
 .guestbook-field {
   display: flex;
   flex-direction: column;

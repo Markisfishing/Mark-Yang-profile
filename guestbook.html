@@ -21,13 +21,34 @@
       <!-- 區塊：標題 · 用途：說明這一頁可以做什麼 · 不可刪（訪客會不知道這頁是什麼） -->
       <header class="tool-header">
         <h1 class="tool-title" data-i18n="title">留言板</h1>
-        <p class="tool-lead" data-i18n="lead">想說什麼都可以，不用登入。</p>
+        <p class="tool-lead" data-i18n="lead">誰都看得到留言，登入後就能留一句話給我。</p>
       </header>
 
       <!-- 區塊：主要版面 · 用途：手機上下排（先填再看）；桌面左邊填寫、右邊讀留言，填寫區黏在畫面上捲到哪都看得到 · 不可刪（表單與列表會沒有排版） -->
       <div class="guestbook-layout">
-        <!-- 區塊：留言表單 · 用途：填暱稱與留言後送出（POST /api/comments），送出中鎖住按鈕 · 不可刪（沒辦法留言） -->
-        <form class="tool-card guestbook-form" id="commentForm" novalidate aria-label="寫留言">
+        <!-- 區塊：填寫區 · 用途：沒登入時顯示登入表單；登入後顯示目前帳號、登出鈕與留言表單 · 不可刪（沒辦法登入與留言） -->
+        <div class="tool-card guestbook-form" id="writePanel">
+        <!-- 登入表單：只有 email＋密碼，帳號由管理者在 Supabase 後台建立（不開放註冊）；密碼交給 Supabase 驗證，網頁不存 -->
+        <form class="guestbook-stack" id="loginForm" novalidate aria-label="登入" hidden>
+          <p class="guestbook-privacy" data-i18n="loginLead">登入後才能留言，也只有你自己改得動、刪得掉你的留言。</p>
+          <div class="guestbook-field">
+            <label for="loginEmail" data-i18n="email">Email</label>
+            <input id="loginEmail" name="email" type="email" autocomplete="username" required />
+          </div>
+          <div class="guestbook-field">
+            <label for="loginPassword" data-i18n="password">密碼</label>
+            <input id="loginPassword" name="password" type="password" autocomplete="current-password" required />
+          </div>
+          <button class="button button-primary guestbook-submit" type="submit" id="loginButton" data-i18n="login">登入</button>
+          <p class="guestbook-status" id="loginStatus" role="status" aria-live="polite"></p>
+        </form>
+        <!-- 登入後：顯示目前帳號與登出鈕 -->
+        <div class="guestbook-account" id="accountBar" hidden>
+          <span id="accountLabel"></span>
+          <button class="button button-ghost" type="button" id="logoutButton" data-i18n="logout">登出</button>
+        </div>
+        <!-- 留言表單 · 用途：填暱稱與留言後送出（POST /api/comments，帶登入的 token），送出中鎖住按鈕 · 不可刪（沒辦法留言） -->
+        <form class="guestbook-stack" id="commentForm" novalidate aria-label="寫留言" hidden>
           <div class="guestbook-field">
             <div class="guestbook-label-row">
               <label for="commentName" data-i18n="name">暱稱</label>
@@ -58,6 +79,7 @@
           </button>
           <p class="guestbook-status" id="formStatus" role="status" aria-live="polite"></p>
         </form>
+        </div>
 
         <!-- 區塊：留言列表 · 用途：讀 GET /api/comments，顯示載入中、沒有留言、讀取失敗（附重試）與留言清單 · 不可刪（看不到留言） -->
         <section class="tool-card tool-result guestbook-list" id="commentList" data-state="loading" aria-live="polite" aria-busy="true">
@@ -74,6 +96,7 @@
     <!-- 區塊：留言邏輯 · 用途：讀留言、送留言、顯示錯誤，並跟著中英切換重畫 · 不可刪（表單和列表會沒反應） -->
     <script type="module">
       import { setupToolPage } from "/src/tool-page.js";
+      import { authReady, currentUser, currentToken, signIn, signOut, onAuthChange } from "/src/guestbook-auth.js";
 
       const API_URL = "/api/comments";
       const TIMEOUT_MS = 8000;  // 每次請求最多等 8 秒
@@ -83,9 +106,31 @@
       const TEXT = {
         zh: {
           "meta.title": "留言板 | Mark Yang",
-          "meta.description": "Mark Yang 作品集的留言板：想說什麼都可以，不用登入。",
+          "meta.description": "Mark Yang 作品集的留言板：誰都看得到留言，登入後就能留一句話。",
           title: "留言板",
-          lead: "想說什麼都可以，不用登入。",
+          lead: "誰都看得到留言，登入後就能留一句話給我。",
+          loginLead: "登入後才能留言，也只有你自己改得動、刪得掉你的留言。",
+          email: "Email",
+          password: "密碼",
+          login: "登入",
+          loggingIn: "登入中…",
+          logout: "登出",
+          signedInAs: "已登入：{email}",
+          "login.invalid": "帳號或密碼錯誤。",
+          "login.notConfirmed": "這個帳號還沒完成驗證。",
+          "login.unavailable": "登入服務暫時連不上，請稍後再試。",
+          "login.notConfigured": "登入功能暫時無法使用。",
+          "login.empty": "請填 Email 與密碼。",
+          edit: "改",
+          remove: "刪",
+          save: "儲存",
+          cancel: "取消",
+          saving: "儲存中…",
+          confirmRemove: "確定要刪掉這則留言嗎？刪掉就救不回來了。",
+          "error.unauthenticated": "請先登入。",
+          "error.forbidden": "這則留言不是你的。",
+          "error.notFound": "這則留言已經不在了。",
+          "error.action": "沒有成功（{reason}），請再試一次。",
           formLabel: "寫留言",
           name: "暱稱",
           body: "留言",
@@ -120,9 +165,31 @@
         },
         en: {
           "meta.title": "Guestbook | Mark Yang",
-          "meta.description": "Mark Yang's portfolio guestbook: say anything you like, no sign-in needed.",
+          "meta.description": "Mark Yang's portfolio guestbook: anyone can read, sign in to leave a message.",
           title: "Guestbook",
-          lead: "Say anything you like. No sign-in needed.",
+          lead: "Anyone can read the messages. Sign in to leave one.",
+          loginLead: "Sign in to post. Only you can edit or delete your own messages.",
+          email: "Email",
+          password: "Password",
+          login: "Sign in",
+          loggingIn: "Signing in…",
+          logout: "Sign out",
+          signedInAs: "Signed in as {email}",
+          "login.invalid": "Wrong email or password.",
+          "login.notConfirmed": "This account hasn't been confirmed yet.",
+          "login.unavailable": "The sign-in service is unavailable. Please try again later.",
+          "login.notConfigured": "Sign-in isn't available right now.",
+          "login.empty": "Please enter your email and password.",
+          edit: "Edit",
+          remove: "Delete",
+          save: "Save",
+          cancel: "Cancel",
+          saving: "Saving…",
+          confirmRemove: "Delete this message? This can't be undone.",
+          "error.unauthenticated": "Please sign in first.",
+          "error.forbidden": "This message isn't yours.",
+          "error.notFound": "This message no longer exists.",
+          "error.action": "That didn't work ({reason}). Please try again.",
           formLabel: "Write a message",
           name: "Nickname",
           body: "Message",
@@ -169,24 +236,32 @@
       const formStatus = document.getElementById("formStatus");
       const trap = document.getElementById("commentWebsite");
       const list = document.getElementById("commentList");
+      const loginForm = document.getElementById("loginForm");
+      const loginEmail = document.getElementById("loginEmail");
+      const loginPassword = document.getElementById("loginPassword");
+      const loginButton = document.getElementById("loginButton");
+      const loginStatus = document.getElementById("loginStatus");
+      const accountBar = document.getElementById("accountBar");
+      const accountLabel = document.getElementById("accountLabel");
+      const logoutButton = document.getElementById("logoutButton");
 
       // 畫面狀態：重畫（例如切換語言）時照這份資料重新產生，不用再打一次 API
-      const state = { list: "loading", comments: [], listError: null, sending: false, formError: null, sent: false, invalid: [], cooldownUntil: 0 };
+      // user：目前登入的人（{ email } 或 null）；editing：正在改的那一則 id；busyId：正在存或刪的那一則 id
+      const state = { list: "loading", comments: [], listError: null, sending: false, formError: null, sent: false, invalid: [], cooldownUntil: 0,
+        user: null, loggingIn: false, loginError: null, editing: null, busyId: null, itemError: null };
 
       // ── 存在訪客自己瀏覽器的資料（localStorage）──────────────
       // 草稿：重新整理或不小心關掉分頁，打到一半的字還在；暱稱送出後保留，下次不用再打
-      // 我的留言：記住自己送過哪幾則（只存 id），列表上標「你的留言」
+      // 「哪幾則是我的」不再存在瀏覽器：伺服器照登入的人判斷，每則回一個 mine
       // 無痕模式或被封鎖時 localStorage 會丟錯，一律當成沒有，不影響留言
       const DRAFT_KEY = "guestbook-draft";
-      const MINE_KEY = "guestbook-mine";
-      const MINE_LIMIT = 20;
+      try { localStorage.removeItem("guestbook-mine"); } catch { /* 舊版存的「我的留言」清掉 */ }
       function readStore(key, fallback) {
         try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
       }
       function writeStore(key, value) {
         try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* 存不了就算了 */ }
       }
-      let mine = new Set(readStore(MINE_KEY, []));
 
       const { t, lang } = setupToolPage(TEXT, render);
 
@@ -194,11 +269,14 @@
       const length = (text) => [...text.trim()].length;
 
       // 請求加上逾時；逾時、斷線、伺服器錯誤都轉成一個 { kind, status } 給畫面用
-      async function request(options = {}) {
+      // 有登入就把 token 放在 Authorization: Bearer 帶過去；伺服器照它判斷是誰、能不能改刪
+      async function request(url = API_URL, options = {}) {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
         try {
-          const response = await fetch(API_URL, { ...options, signal: controller.signal });
+          const token = await currentToken();
+          const headers = { ...options.headers, ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+          const response = await fetch(url, { ...options, headers, signal: controller.signal });
           const data = await response.json().catch(() => ({}));
           return { response, data };
         } catch (error) {
@@ -240,12 +318,16 @@
         state.invalid = [];
         render();
         try {
-          const { response, data } = await request({
+          const { response, data } = await request(API_URL, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ name: inputs.name.value, body: inputs.body.value, website: trap.value })
           });
-          if (response.status === 400) {
+          if (response.status === 401) {
+            // 登入過期或在別的分頁登出了：回到沒登入的樣子，留言還在表單裡
+            state.formError = { kind: "message", text: t("error.unauthenticated") };
+            await refreshUser();
+          } else if (response.status === 400) {
             // 後端說哪一格不對：標在那一格底下；中文介面直接用伺服器的原因，英文介面依代碼換成英文
             state.invalid = Array.isArray(data.fieldErrors) ? data.fieldErrors : [];
             if (!state.invalid.some((e) => e.field)) state.formError = { kind: "message", text: data.error };
@@ -256,13 +338,11 @@
           } else if (!response.ok) {
             throw { kind: "server", status: response.status };
           } else {
-            // 送出成功：把伺服器回的那一筆（含 id 與時間）放到最上面，記成「你的留言」
+            // 送出成功：把伺服器回的那一筆（含 id、時間與 mine）放到最上面
             // 只清空留言框，暱稱留著，下次留言不用再打
             state.comments = [data.comment, ...state.comments];
             if (state.list !== "ready") state.list = "ready";
             state.sent = true;
-            mine = new Set([data.comment.id, ...mine].slice(0, MINE_LIMIT));
-            writeStore(MINE_KEY, [...mine]);
             inputs.body.value = "";
             saveDraft();
             justPosted = data.comment.id;
@@ -330,8 +410,23 @@
       // 依 state 重畫表單提示與留言列表；別人打的字一律用 textContent 放進畫面，不當成 HTML
       // 打字時只重畫表單，列表不動：不用每打一個字就重建整個列表，螢幕閱讀器也不會一直重念
       function render() {
+        renderAuth();
         renderForm();
         renderList();
+      }
+
+      // 登入狀態：沒登入只顯示登入表單；登入後顯示帳號、登出鈕與留言表單
+      function renderAuth() {
+        const signedIn = Boolean(state.user);
+        loginForm.hidden = signedIn || !authReady;
+        accountBar.hidden = !signedIn;
+        form.hidden = !signedIn;
+        if (signedIn) accountLabel.textContent = t("signedInAs", { email: state.user.email });
+        loginButton.disabled = state.loggingIn;
+        loginButton.textContent = state.loggingIn ? t("loggingIn") : t("login");
+        loginStatus.dataset.state = state.loginError ? "error" : "";
+        loginStatus.textContent = !authReady ? t("login.notConfigured") : state.loginError ? t(`login.${state.loginError}`) : "";
+        if (!authReady) { loginForm.hidden = false; loginButton.disabled = true; }
       }
 
       function renderForm() {
@@ -447,20 +542,172 @@
         updateTime(time);
         meta.append(nameNode);
         // 自己送過的留言加一個小標籤，一眼找得到
-        if (mine.has(comment.id)) {
+        if (comment.mine) {
           const tag = document.createElement("span");
           tag.className = "guestbook-tag";
           tag.textContent = t("mine");
           meta.append(tag);
         }
         meta.append(time);
-        const body = document.createElement("p");
-        body.className = "guestbook-body";
-        body.textContent = comment.body;
-        content.append(meta, body);
+        content.append(meta);
+        if (state.editing === comment.id) {
+          content.append(editBox(comment));
+        } else {
+          const body = document.createElement("p");
+          body.className = "guestbook-body";
+          body.textContent = comment.body;
+          content.append(body);
+          // 只有自己的留言旁邊有「改」「刪」；這只是畫面，真正擋住別人的是伺服器跟資料庫
+          if (comment.mine) content.append(itemActions(comment));
+        }
+        if (state.itemError?.id === comment.id) content.append(itemErrorText());
         li.append(avatar, content);
         return li;
       }
+
+      function actionButton(label, onClick, disabled = false) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "button button-ghost";
+        button.textContent = label;
+        button.disabled = disabled;
+        button.addEventListener("click", onClick);
+        return button;
+      }
+
+      function itemActions(comment) {
+        const wrap = document.createElement("div");
+        wrap.className = "guestbook-actions";
+        const busy = state.busyId === comment.id;
+        wrap.append(
+          actionButton(t("edit"), () => { state.editing = comment.id; state.itemError = null; renderList(); list.querySelector(".guestbook-edit textarea")?.focus(); }, busy),
+          actionButton(t("remove"), () => removeComment(comment), busy)
+        );
+        return wrap;
+      }
+
+      // 改留言：原地換成一個文字框，存檔送 PATCH /api/comments/:id
+      function editBox(comment) {
+        const box = document.createElement("div");
+        box.className = "guestbook-field guestbook-edit";
+        const area = document.createElement("textarea");
+        area.rows = 3;
+        area.maxLength = LIMITS.body;
+        area.value = comment.body;  // value 是純文字，不會被當成 HTML
+        area.setAttribute("aria-label", t("body"));
+        const busy = state.busyId === comment.id;
+        const actions = document.createElement("div");
+        actions.className = "guestbook-actions";
+        actions.append(
+          actionButton(busy ? t("saving") : t("save"), () => saveComment(comment, area.value), busy),
+          actionButton(t("cancel"), () => { state.editing = null; state.itemError = null; renderList(); }, busy)
+        );
+        box.append(area, actions);
+        return box;
+      }
+
+      function itemErrorText() {
+        const p = document.createElement("p");
+        p.className = "tool-field-error";
+        p.setAttribute("role", "alert");
+        p.textContent = state.itemError.text;
+        return p;
+      }
+
+      // 改、刪的回應換成畫面上的一句話：401 請先登入、403 不是你的、404 不在了、400 用伺服器說的原因
+      async function actionError(response, data) {
+        if (response.status === 401) { await refreshUser(); return t("error.unauthenticated"); }
+        if (response.status === 403) return t("error.forbidden");
+        if (response.status === 404) return t("error.notFound");
+        if (response.status === 400 && data.error) return data.error;
+        return t("error.action", { reason: reasonText({ kind: "server", status: response.status }) });
+      }
+
+      async function saveComment(comment, text) {
+        state.busyId = comment.id;
+        state.itemError = null;
+        renderList();
+        try {
+          const { response, data } = await request(`${API_URL}/${comment.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ body: text })
+          });
+          if (response.ok) {
+            state.comments = state.comments.map((c) => (c.id === comment.id ? data.comment : c));
+            state.editing = null;
+          } else {
+            state.itemError = { id: comment.id, text: await actionError(response, data) };
+            if (response.status === 404) await loadComments();
+          }
+        } catch (error) {
+          state.itemError = { id: comment.id, text: t("error.action", { reason: reasonText(error) }) };
+        } finally {
+          state.busyId = null;
+          renderList();
+        }
+      }
+
+      async function removeComment(comment) {
+        if (!confirm(t("confirmRemove"))) return;
+        state.busyId = comment.id;
+        state.itemError = null;
+        renderList();
+        try {
+          const { response, data } = await request(`${API_URL}/${comment.id}`, { method: "DELETE" });
+          if (response.ok || response.status === 404) {
+            // 刪掉了（或早就不在）：從列表拿掉
+            state.comments = state.comments.filter((c) => c.id !== comment.id);
+          } else {
+            state.itemError = { id: comment.id, text: await actionError(response, data) };
+          }
+        } catch (error) {
+          state.itemError = { id: comment.id, text: t("error.action", { reason: reasonText(error) }) };
+        } finally {
+          state.busyId = null;
+          renderList();
+        }
+      }
+
+      // ── 登入、登出 ─────────────────────────────────────
+      async function refreshUser() {
+        const before = state.user?.email ?? null;
+        state.user = await currentUser();
+        return before !== (state.user?.email ?? null);
+      }
+
+      loginForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (state.loggingIn) return;
+        const email = loginEmail.value.trim();
+        const password = loginPassword.value;
+        if (!email || !password) { state.loginError = "empty"; return renderAuth(); }
+        state.loggingIn = true;
+        state.loginError = null;
+        renderAuth();
+        state.loginError = await signIn(email, password);
+        state.loggingIn = false;
+        loginPassword.value = "";  // 密碼不留在畫面上
+        if (!state.loginError) await afterAuthChange();
+        else renderAuth();
+      });
+
+      logoutButton.addEventListener("click", async () => {
+        await signOut();
+        await afterAuthChange();
+      });
+
+      // 換了一個人（登入、登出、別的分頁登出）：重讀列表，mine 才會對
+      async function afterAuthChange() {
+        await refreshUser();
+        state.editing = null;
+        state.itemError = null;
+        state.sent = false;
+        state.formError = null;
+        render();
+        loadComments();
+      }
+      onAuthChange(async () => { if (await refreshUser()) afterAuthChange(); });
 
       // 每分鐘只更新時間文字（不重畫整個列表，螢幕閱讀器才不會每分鐘重念一次）
       setInterval(() => list.querySelectorAll("time").forEach(updateTime), MINUTE);
@@ -493,6 +740,8 @@
       if (typeof draft.name === "string") inputs.name.value = draft.name.slice(0, LIMITS.name);
       if (typeof draft.body === "string") inputs.body.value = draft.body.slice(0, LIMITS.body);
 
+      // 先確認登入狀態再讀列表，第一次畫面就分得出哪些是自己的
+      await refreshUser();
       loadComments();
     </script>
   </body>
