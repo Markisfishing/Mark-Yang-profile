@@ -129,7 +129,9 @@ npm run resume:pdf
 
 ### 登入與權限
 
-留言板用 Supabase Auth 的 email＋密碼登入（不開放註冊，帳號在 Supabase 後台 Authentication → Users 建立；測試一律用 `@example.com` 的假帳號）。
+留言板用 Supabase Auth 的 email＋密碼登入。沒有帳號的訪客可以在留言板直接註冊（密碼至少 8 個字），註冊後要到信箱點確認信才能登入；email 只存在 Supabase 的 `auth.users`，不抄到 `comments`，也不會公開。測試一律用 `@example.com` 的假帳號，在 Supabase 後台 Authentication → Users 直接建立（假信箱收不到確認信）。
+
+註冊要能用，Supabase 後台需要：Authentication → URL Configuration 的 Site URL 設成正式網址、Redirect URLs 加上 `https://mark-yang-profile.vercel.app/guestbook` 與本機的 `http://localhost:5173/guestbook`；免費方案內建的寄信服務只寄得到專案成員的信箱，要讓一般訪客收到確認信，得在 Authentication → Emails → SMTP Settings 設定自己的寄信服務。
 
 | 動作 | 沒登入 | 登入、不是作者 | 登入、是作者 |
 |---|---|---|---|
