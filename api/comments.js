@@ -1,4 +1,6 @@
 // 留言板 API（Vercel Function）：GET 拿最新的留言、POST 新增一則
+// 管理者另外可以用 PATCH /api/comments?id=編號 修改、DELETE /api/comments?id=編號 刪除（下架）
+//   要帶 Authorization: Bearer <ADMIN_TOKEN>；沒帶或不對回 401，編號不存在回 404
 // 網址就是檔案位置：api/comments.js → /api/comments
 //
 // 留言存在 Supabase（Postgres）的 comments 資料表，資料表結構在 supabase/migrations/。
@@ -20,7 +22,7 @@ const FIELDS = {
   name: { label: "暱稱", max: 20 },
   body: { label: "留言內容", max: 200 }
 };
-const ALLOWED_METHODS = ["GET", "POST"];
+const ALLOWED_METHODS = ["GET", "POST", "PATCH", "DELETE"];
 const MAX_BODY_BYTES = 4000;   // 兩個欄位加起來最多兩百多個字，超過這個大小一定是亂送的
 const LIST_LIMIT = 100;        // 一次最多列出最新的 100 則
 
@@ -72,6 +74,34 @@ async function addComment(name, body, ipHash) {
   return toComment(data);
 }
 
+// 只改有送來的欄位；找不到這個編號回 null
+async function updateComment(id, changes) {
+  const { data, error } = await getDb()
+    .from("comments")
+    .update(changes)
+    .eq("id", id)
+    .select(COLUMNS)
+    .maybeSingle();
+  if (error) throw dbError(error);
+  return data && toComment(data);
+}
+
+// 只下架還公開的留言；找不到（或早就下架）回 false。下架也記一筆到 moderation_audit_logs
+async function hideComment(id) {
+  const { data, error } = await getDb()
+    .from("comments")
+    .update({ status: "hidden" })
+    .eq("id", id)
+    .eq("status", "visible")
+    .select("id")
+    .maybeSingle();
+  if (error) throw dbError(error);
+  if (!data) return false;
+  const audit = await getDb().from("moderation_audit_logs").insert({ action: "hide", comment_id: data.id, operator_id: "api-admin" });
+  if (audit.error) console.error("留言管理操作紀錄寫入失敗：", audit.error.message);
+  return true;
+}
+
 // 這個來源有沒有在封鎖名單上（blocked_sources 表）
 async function isBlocked(ipHash) {
   const { data, error } = await getDb().from("blocked_sources").select("ip_hash").eq("ip_hash", ipHash).limit(1);
@@ -118,6 +148,27 @@ function ipHashOf(req) {
   const ip = forwarded || req.headers["x-real-ip"] || req.socket?.remoteAddress || "unknown";
   const secret = process.env.IP_HASH_SECRET || process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
   return crypto.createHmac("sha256", secret).update(ip).digest("hex");
+}
+
+// ── 管理者驗證 ───────────────────────────────────────
+// 權杖放在環境變數 ADMIN_TOKEN（不進程式碼）；沒設定就整個關掉管理功能
+// 兩邊先各算一次 SHA-256 再用 timingSafeEqual 比，長度不同也不會從回應時間猜出內容
+function requireAdmin(req) {
+  const expected = process.env.ADMIN_TOKEN || "";
+  if (expected.length < 32) throw publicError(503, "管理功能尚未設定");
+  const match = /^Bearer\s+(.+)$/i.exec(String(req.headers.authorization || ""));
+  const given = match ? match[1].trim() : "";
+  const digest = (value) => crypto.createHash("sha256").update(value).digest();
+  if (!given || !crypto.timingSafeEqual(digest(given), digest(expected))) {
+    throw publicError(401, "需要管理者權限");
+  }
+}
+
+// 留言編號從 ?id= 拿，只收正整數；其他一律 400，不會被當成查詢條件送進資料庫
+function commentIdOf(req) {
+  const raw = new URL(req.url, "http://localhost").searchParams.get("id") || "";
+  if (!/^[1-9]\d{0,14}$/.test(raw)) throw publicError(400, "留言編號（id）必須是正整數");
+  return Number(raw);
 }
 
 function spamError(statusCode, reason, message, extra = {}) {
@@ -172,11 +223,43 @@ module.exports = async function handler(req, res) {
       return sendJson(res, status, { comment });
     }
 
+    // ── 管理者：修改、刪除 ───────────────────────────
+    // 先驗身分再看編號：沒權限的人連「這個編號存不存在」都問不出來
+    if (req.method === "PATCH" || req.method === "DELETE") {
+      requireAdmin(req);
+      const id = commentIdOf(req);
+
+      if (req.method === "PATCH") {
+        const input = cleanInput(await readJson(req));
+        const fieldErrors = validate(input, { partial: true });
+        if (fieldErrors.length) {
+          status = 400;
+          const problems = fieldErrors.map((e) => e.message);
+          return sendJson(res, status, { error: problems[0], problems, fieldErrors });
+        }
+        const changes = {};
+        for (const field of Object.keys(FIELDS)) if (field in input) changes[field] = input[field];
+        const comment = await updateComment(id, changes);
+        if (!comment) throw publicError(404, `找不到留言 #${id}`);
+        status = 200;
+        return sendJson(res, status, { comment });
+      }
+
+      // 刪除＝下架（status 改成 hidden），資料還在，在後台或 Discord 用 restore 就能救回來
+      // 已經下架的留言對外就是不存在，再刪一次一樣回 404
+      const hidden = await hideComment(id);
+      if (!hidden) throw publicError(404, `找不到留言 #${id}`);
+      status = 204;
+      res.statusCode = status;
+      res.setHeader("Cache-Control", "no-store");
+      return res.end();
+    }
+
     // 網址對、方法不對：回 405，並在 Allow 標頭與訊息裡說出可以用哪些方法
     status = 405;
     res.setHeader("Allow", ALLOWED_METHODS.join(", "));
     return sendJson(res, status, {
-      error: `不支援 ${req.method}，這條網址只能用 ${ALLOWED_METHODS.join(" 或 ")}`,
+      error: `不支援 ${req.method}，這條網址只能用 ${ALLOWED_METHODS.join("、")}`,
       allowed: ALLOWED_METHODS
     });
   } catch (error) {
@@ -216,12 +299,17 @@ function cleanInput(input) {
 
 // ── 驗證：每個欄位都要說得出哪裡錯 ─────────────────────
 // 回傳 [{ field, reason, max, message }]；reason 是 empty（空白）、tooLong（超過上限）或 tooManyLinks（網址太多）
-function validate(input) {
+function validate(input, { partial = false } = {}) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     return [{ field: null, reason: "invalid", message: "送來的資料要是一個物件，包含暱稱（name）和留言內容（body）" }];
   }
   const errors = [];
+  // 修改（partial）時只檢查有送來的欄位，但至少要改一個
+  if (partial && !Object.keys(FIELDS).some((field) => field in input)) {
+    return [{ field: null, reason: "empty", message: "至少要送暱稱（name）或留言內容（body）其中一個" }];
+  }
   for (const [field, { label, max }] of Object.entries(FIELDS)) {
+    if (partial && !(field in input)) continue;
     const value = input[field];
     const length = typeof value === "string" ? [...value.trim()].length : 0;
     if (!length) {
