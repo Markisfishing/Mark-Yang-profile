@@ -127,6 +127,28 @@ npm run resume:pdf
 | 解除封鎖 | 刪掉 `blocked_sources` 裡那一列 |
 | 永久刪除 | 在 `comments` 表刪掉那一列（救不回來，建議先用下架） |
 
+### 管理者 API（修改、刪除）
+
+只有管理者能用：請求要帶 `Authorization: Bearer <ADMIN_TOKEN>`。`ADMIN_TOKEN` 是至少 32 字的隨機字串，放 `.env.local` 與 Vercel 環境變數（Production），沒設定時這兩個方法一律回 503。
+
+```bash
+# 修改：只改有送的欄位（name、body），規則跟新增一樣（暱稱 20 字、內容 200 字）
+curl -X PATCH "https://mark-yang-profile.vercel.app/api/comments?id=4" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+  -d '{"body":"修改後的內容"}'
+
+# 刪除：改成下架（status = hidden），資料還在，改回 visible 就恢復，並記一筆到 moderation_audit_logs
+curl -X DELETE "https://mark-yang-profile.vercel.app/api/comments?id=4" \
+  -H "Authorization: Bearer $ADMIN_TOKEN"
+```
+
+| 狀況 | 狀態碼 |
+|---|---|
+| 修改成功／刪除成功 | 200（回傳修改後的留言）／204 |
+| 沒帶或帶錯權杖 | 401（先驗身分，沒權限的人問不出編號存不存在） |
+| `id` 不是正整數、欄位空白或超過長度 | 400 |
+| 編號不存在（或已經下架再刪一次） | 404 |
+
 ### 新留言通知（Discord）
 
 1. Discord 頻道 → 編輯頻道 → 整合 → Webhook → 新增，複製 Webhook 網址
