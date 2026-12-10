@@ -1,11 +1,17 @@
-// 留言板 API（Vercel Function）：GET 拿最新的留言、POST 新增一則
-// 管理者另外可以用 PATCH /api/comments?id=編號 修改、DELETE /api/comments?id=編號 刪除（下架）
-//   要帶 Authorization: Bearer <ADMIN_TOKEN>；沒帶或不對回 401，編號不存在回 404
-// 網址就是檔案位置：api/comments.js → /api/comments
+// 留言板 API（Vercel Function）
+//   GET    /api/comments        列出公開的留言，不用登入；有登入的話每則多標 mine（是不是我的）
+//   POST   /api/comments        留一則，要登入
+//   PATCH  /api/comments/:id    改自己的留言，要登入而且是作者
+//   DELETE /api/comments/:id    刪自己的留言（真的刪掉），要登入而且是作者
+// 網址就是檔案位置：api/comments.js → /api/comments；/api/comments/:id 由 vercel.json 轉到這支
 //
-// 留言存在 Supabase（Postgres）的 comments 資料表，資料表結構在 supabase/migrations/。
-// 金鑰只在這支後端程式讀（SUPABASE_URL、SUPABASE_SECRET_KEY，放在 .env.local 與 Vercel 環境變數），
-// 網頁不直接連資料庫：資料表開了 RLS，網頁拿得到的公開金鑰讀不到也寫不進去
+// 權限：沒登入的寫、改、刪回 401「請先登入」；登入了但不是作者回 403「這則留言不是你的」
+// 「這是誰」只在 api/_auth.js 問（token 從 Authorization: Bearer 拿），這裡只認它的回傳值
+// 作者（author_id）一律用登入者的 id 填，前端送來的不算數；加登入之前的舊留言沒有作者，誰都不能改
+//
+// 留言存在 Supabase（Postgres）的 comments 資料表，資料表結構與 RLS 政策在 supabase/migrations/。
+// 寫入（新增、改、刪）用「帶著登入者身分」的連線，資料庫的政策會再擋一次；
+// 讀列表、防洗版、封鎖名單這些伺服器自己的工作，用只在後端的 SUPABASE_SECRET_KEY（不進前端、不進 git）
 //
 // 管理留言（在 Supabase 後台 Table Editor 操作）：
 //   下架：comments 表把 status 改成 hidden（改回 visible 就恢復），公開列表只顯示 visible
@@ -14,6 +20,7 @@
 const crypto = require("crypto");
 const { createClient } = require("@supabase/supabase-js");
 const { notifyNewComment } = require("./_notify.js");
+const { whoIs } = require("./_auth.js");
 
 // ── 欄位規則 ─────────────────────────────────────────
 // 一則留言只有四格：id 和 createdAt 由資料庫產生，name 和 body 由使用者送
@@ -50,56 +57,63 @@ function getDb() {
 }
 
 // 資料庫的欄位叫 created_at，回給前端時換成 createdAt，前端不用管資料庫怎麼命名
+// author_id 只在伺服器裡用來算 mine，不回給前端：回了等於公開「哪些留言是同一個人寫的」
 const COLUMNS = "id, name, body, created_at";
-const toComment = (row) => ({ id: row.id, name: row.name, body: row.body, createdAt: row.created_at });
+const toComment = (row, userId = null) => ({
+  id: row.id,
+  name: row.name,
+  body: row.body,
+  createdAt: row.created_at,
+  mine: Boolean(userId && row.author_id === userId)
+});
 
-async function listComments() {
+async function listComments(userId) {
   const { data, error } = await getDb()
     .from("comments")
-    .select(COLUMNS)
+    .select(`${COLUMNS}, author_id`)
     .eq("status", "visible")
     .order("created_at", { ascending: false })
     .limit(LIST_LIMIT);
   if (error) throw dbError(error);
-  return data.map(toComment);
+  return data.map((row) => toComment(row, userId));
 }
 
-async function addComment(name, body, ipHash) {
-  const { data, error } = await getDb()
+// 新增用登入者自己的連線：資料庫的政策只讓 author_id 等於登入者本人的那一筆寫進去
+async function addComment(user, name, body, ipHash) {
+  const { data, error } = await user.db
     .from("comments")
-    .insert({ name, body, ip_hash: ipHash })
+    .insert({ name, body, ip_hash: ipHash, author_id: user.id })
     .select(COLUMNS)
     .single();
   if (error) throw dbError(error);
-  return toComment(data);
+  return toComment({ ...data, author_id: user.id }, user.id);
 }
 
-// 只改有送來的欄位；找不到這個編號回 null
-async function updateComment(id, changes) {
+// 找出要改、刪的那一則（只找公開的；下架的對外就是不存在）
+async function findComment(id) {
   const { data, error } = await getDb()
     .from("comments")
-    .update(changes)
-    .eq("id", id)
-    .select(COLUMNS)
-    .maybeSingle();
-  if (error) throw dbError(error);
-  return data && toComment(data);
-}
-
-// 只下架還公開的留言；找不到（或早就下架）回 false。下架也記一筆到 moderation_audit_logs
-async function hideComment(id) {
-  const { data, error } = await getDb()
-    .from("comments")
-    .update({ status: "hidden" })
+    .select("id, author_id")
     .eq("id", id)
     .eq("status", "visible")
-    .select("id")
     .maybeSingle();
   if (error) throw dbError(error);
-  if (!data) return false;
-  const audit = await getDb().from("moderation_audit_logs").insert({ action: "hide", comment_id: data.id, operator_id: "api-admin" });
-  if (audit.error) console.error("留言管理操作紀錄寫入失敗：", audit.error.message);
-  return true;
+  return data;
+}
+
+// 改、刪都用登入者自己的連線；伺服器已經判斷過是作者，資料庫的政策再擋一次
+// 政策擋下時資料庫不報錯、只是「改到零筆」，所以零筆也當成 403，不假裝成功
+async function updateComment(user, id, changes) {
+  const { data, error } = await user.db.from("comments").update(changes).eq("id", id).select(COLUMNS);
+  if (error) throw dbError(error);
+  if (!data.length) throw DENY.forbidden();
+  return toComment({ ...data[0], author_id: user.id }, user.id);
+}
+
+async function deleteComment(user, id) {
+  const { data, error } = await user.db.from("comments").delete().eq("id", id).select("id");
+  if (error) throw dbError(error);
+  if (!data.length) throw DENY.forbidden();
 }
 
 // 這個來源有沒有在封鎖名單上（blocked_sources 表）
@@ -150,23 +164,32 @@ function ipHashOf(req) {
   return crypto.createHmac("sha256", secret).update(ip).digest("hex");
 }
 
-// ── 管理者驗證 ───────────────────────────────────────
-// 權杖放在環境變數 ADMIN_TOKEN（不進程式碼）；沒設定就整個關掉管理功能
-// 兩邊先各算一次 SHA-256 再用 timingSafeEqual 比，長度不同也不會從回應時間猜出內容
-function requireAdmin(req) {
-  const expected = process.env.ADMIN_TOKEN || "";
-  if (expected.length < 32) throw publicError(503, "管理功能尚未設定");
-  const match = /^Bearer\s+(.+)$/i.exec(String(req.headers.authorization || ""));
-  const given = match ? match[1].trim() : "";
-  const digest = (value) => crypto.createHash("sha256").update(value).digest();
-  if (!given || !crypto.timingSafeEqual(digest(given), digest(expected))) {
-    throw publicError(401, "需要管理者權限");
-  }
+// ── 權限 ─────────────────────────────────────────────
+// 兩種「不行」各寫一次，其他地方都用這裡的
+//   401：你沒有表明身分（沒登入，或 token 是壞的、過期的）
+//   403：知道你是誰，但這則不是你的（包括沒有作者的舊留言）
+const DENY = {
+  unauthenticated: () => publicError(401, "請先登入"),
+  forbidden: () => publicError(403, "這則留言不是你的")
+};
+
+// 寫入都要先登入：沒登入直接 401
+async function requireUser(req) {
+  const user = await whoIs(req);
+  if (!user) throw DENY.unauthenticated();
+  return user;
 }
 
-// 留言編號從 ?id= 拿，只收正整數；其他一律 400，不會被當成查詢條件送進資料庫
+// 改、刪只有作者可以；沒有作者（author_id 是空的）的舊留言誰都不行
+function canModify(user, comment) {
+  return Boolean(comment.author_id) && comment.author_id === user.id;
+}
+
+// 留言編號從網址拿：/api/comments/12（也接受 ?id=12），只收正整數；
+// 其他一律 400，不會被當成查詢條件送進資料庫
 function commentIdOf(req) {
-  const raw = new URL(req.url, "http://localhost").searchParams.get("id") || "";
+  const { pathname, searchParams } = new URL(req.url, "http://localhost");
+  const raw = /^\/api\/comments\/([^/]+)\/?$/.exec(pathname)?.[1] ?? searchParams.get("id") ?? "";
   if (!/^[1-9]\d{0,14}$/.test(raw)) throw publicError(400, "留言編號（id）必須是正整數");
   return Number(raw);
 }
@@ -188,12 +211,16 @@ module.exports = async function handler(req, res) {
   let status = 500;
   try {
     if (req.method === "GET") {
-      const comments = await listComments();
+      // 讀不用登入；有帶 token 的話認得是誰，才標得出 mine
+      const user = await whoIs(req).catch(() => null);
+      const comments = await listComments(user?.id);
       status = 200;
       return sendJson(res, status, { comments });
     }
 
     if (req.method === "POST") {
+      // 先問是誰：沒登入連內容都不用看，直接 401
+      const user = await requireUser(req);
       const input = cleanInput(await readJson(req));
       const fieldErrors = validate(input);
       if (fieldErrors.length) {
@@ -216,18 +243,22 @@ module.exports = async function handler(req, res) {
       const spam = await checkSpam(ipHash, body);
       if (spam) throw spam;
 
-      const comment = await addComment(name, body, ipHash);
+      // 只取 name、body；前端多送的 author_id 之類一律不理，作者用登入者的 id
+      const comment = await addComment(user, name, body, ipHash);
       // 等通知送出再回應（最多 3 秒）：Vercel 回應送出後程式可能就被暫停，通知會發不出去
       await notifyNewComment(comment, ipHash);
       status = 201;
       return sendJson(res, status, { comment });
     }
 
-    // ── 管理者：修改、刪除 ───────────────────────────
-    // 先驗身分再看編號：沒權限的人連「這個編號存不存在」都問不出來
+    // ── 改、刪：只有作者 ─────────────────────────────
+    // 順序：沒登入 401 → 編號不對 400 → 找不到 404 → 不是作者 403 → 內容不合格 400
     if (req.method === "PATCH" || req.method === "DELETE") {
-      requireAdmin(req);
+      const user = await requireUser(req);
       const id = commentIdOf(req);
+      const target = await findComment(id);
+      if (!target) throw publicError(404, `找不到留言 #${id}`);
+      if (!canModify(user, target)) throw DENY.forbidden();
 
       if (req.method === "PATCH") {
         const input = cleanInput(await readJson(req));
@@ -239,16 +270,13 @@ module.exports = async function handler(req, res) {
         }
         const changes = {};
         for (const field of Object.keys(FIELDS)) if (field in input) changes[field] = input[field];
-        const comment = await updateComment(id, changes);
-        if (!comment) throw publicError(404, `找不到留言 #${id}`);
+        const comment = await updateComment(user, id, changes);
         status = 200;
         return sendJson(res, status, { comment });
       }
 
-      // 刪除＝下架（status 改成 hidden），資料還在，在後台或 Discord 用 restore 就能救回來
-      // 已經下架的留言對外就是不存在，再刪一次一樣回 404
-      const hidden = await hideComment(id);
-      if (!hidden) throw publicError(404, `找不到留言 #${id}`);
+      // 作者自己刪：真的從資料庫刪掉（用不到的就不留著）；管理者下架另外走 Discord 指令
+      await deleteComment(user, id);
       status = 204;
       res.statusCode = status;
       res.setHeader("Cache-Control", "no-store");

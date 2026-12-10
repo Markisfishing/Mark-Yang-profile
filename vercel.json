@@ -13,5 +13,11 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/comments/:id",
+      "destination": "/api/comments?id=:id"
+    }
   ]
 }

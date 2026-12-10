@@ -34,7 +34,7 @@ const server = http.createServer(async (req, res) => {
     return apodHandler(req, res);
   }
 
-  if ((req.url || "").split("?")[0] === "/api/comments") {
+  if (/^\/api\/comments(\/[^/]+)?\/?$/.test((req.url || "").split("?")[0])) {
     return commentsHandler(req, res);
   }
 

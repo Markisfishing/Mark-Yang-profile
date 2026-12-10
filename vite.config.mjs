@@ -16,7 +16,9 @@ function localApi() {
   };
   const mount = (server) => {
     server.middlewares.use((req, res, next) => {
-      const handler = routes[(req.url || "").split("?")[0]];
+      // /api/comments/12 這種帶編號的網址也交給留言的 handler（Vercel 上由 vercel.json 轉過去）
+      const path = (req.url || "").split("?")[0].replace(/^\/api\/comments\/[^/]+\/?$/, "/api/comments");
+      const handler = routes[path];
       if (handler) handler(req, res);
       else next();
     });
