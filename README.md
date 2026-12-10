@@ -127,27 +127,22 @@ npm run resume:pdf
 | 解除封鎖 | 刪掉 `blocked_sources` 裡那一列 |
 | 永久刪除 | 在 `comments` 表刪掉那一列（救不回來，建議先用下架） |
 
-### 管理者 API（修改、刪除）
+### 登入與權限
 
-只有管理者能用：請求要帶 `Authorization: Bearer <ADMIN_TOKEN>`。`ADMIN_TOKEN` 是至少 32 字的隨機字串，放 `.env.local` 與 Vercel 環境變數（Production），沒設定時這兩個方法一律回 503。
+留言板用 Supabase Auth 的 email＋密碼登入（不開放註冊，帳號在 Supabase 後台 Authentication → Users 建立；測試一律用 `@example.com` 的假帳號）。
 
-```bash
-# 修改：只改有送的欄位（name、body），規則跟新增一樣（暱稱 20 字、內容 200 字）
-curl -X PATCH "https://mark-yang-profile.vercel.app/api/comments?id=4" \
-  -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
-  -d '{"body":"修改後的內容"}'
+| 動作 | 沒登入 | 登入、不是作者 | 登入、是作者 |
+|---|---|---|---|
+| 看留言 `GET /api/comments` | 可以 | 可以 | 可以（自己的那幾則 `mine: true`） |
+| 留言 `POST /api/comments` | 401「請先登入」 | 可以 | 可以 |
+| 改 `PATCH /api/comments/:id` | 401 | 403「這則留言不是你的」 | 可以 |
+| 刪 `DELETE /api/comments/:id` | 401 | 403 | 可以（真的刪掉） |
 
-# 刪除：改成下架（status = hidden），資料還在，改回 visible 就恢復，並記一筆到 moderation_audit_logs
-curl -X DELETE "https://mark-yang-profile.vercel.app/api/comments?id=4" \
-  -H "Authorization: Bearer $ADMIN_TOKEN"
-```
-
-| 狀況 | 狀態碼 |
-|---|---|
-| 修改成功／刪除成功 | 200（回傳修改後的留言）／204 |
-| 沒帶或帶錯權杖 | 401（先驗身分，沒權限的人問不出編號存不存在） |
-| `id` 不是正整數、欄位空白或超過長度 | 400 |
-| 編號不存在（或已經下架再刪一次） | 404 |
+- 「這個 token 是誰」只在 `api/_auth.js` 問；token 從 `Authorization: Bearer <token>` 拿，壞掉或過期一律 401。
+- 作者 `author_id` 由伺服器照登入者填，前端送的不算數；回應裡只有 `mine`，不回 `author_id` 或 email。
+- 加登入之前的舊留言沒有作者，誰都不能改、刪（只能由管理者在 Discord 或後台下架）。
+- 資料庫也擋一次（`supabase/migrations/20261210000000_comments_author_and_policies.sql`）：讀只看得到公開留言、讀不到 `ip_hash` 與 `author_id`；新增、改、刪只限作者本人。直接拿公開金鑰打 `/rest/v1/comments` 也改不了別人的。
+- 前端登入用的 `VITE_SUPABASE_URL`、`VITE_SUPABASE_KEY`（publishable key，本來就公開）放在 `.env.local` 與 Vercel 環境變數；改了要重新建置才會生效。
 
 ### 新留言通知（Discord）
 
