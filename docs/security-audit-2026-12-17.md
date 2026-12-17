@@ -77,9 +77,11 @@
 - 新增 `supabase/migrations/20261217000000_comments_writes_through_api_only.sql`：`revoke insert, update on public.comments from authenticated`；`revoke all on public.blocked_sources from anon, authenticated`
 - `api/comments.js`：新增與修改在所有檢查之後改用伺服器連線寫入，作者照登入者填；修改條件加上 `author_id = 登入者`、`status = visible`；刪除維持用登入者自己的連線讓 RLS 再擋一次
 
-**怎麼確認：**（待正式環境部署並套用 migration 後重打）
-- 乙直連 POST `/rest/v1/comments`（自填 ip_hash、兩個網址）：201 →
-- 經 API 留言（甲）：201 →
-- 經 API 改自己的留言（甲）：200 →
-- 乙經 API 改、刪甲的留言：403 →
-- 公開金鑰 GET `/rest/v1/blocked_sources`：200 [] →
+**怎麼確認：**（2026-12-17 正式環境部署 `8e227c1`、在 Supabase SQL Editor 套用 migration 後重打）
+- 乙直連 POST `/rest/v1/comments`（自填 ip_hash、兩個網址）：**201 → 403**（`42501`，沒有 insert 權限）
+- 甲直連 PATCH 自己的留言：200 → **403**（`42501`，沒有 update 權限）
+- 甲經 API 留言：201 → **201**（正常功能沒壞）
+- 甲經 API 改自己的留言：200 → **200**
+- 乙經 API 改、刪甲的留言：403 → **403**
+- 乙直連 DELETE 甲的留言：204 `*/0` → **204 `*/0`**（刪除仍由 RLS 擋，影響 0 筆）
+- 公開金鑰 GET `/rest/v1/blocked_sources`：**200 [] → 401**（`42501`）
