@@ -10,7 +10,9 @@
 // 作者（author_id）一律用登入者的 id 填，前端送來的不算數；加登入之前的舊留言沒有作者，誰都不能改
 //
 // 留言存在 Supabase（Postgres）的 comments 資料表，資料表結構與 RLS 政策在 supabase/migrations/。
-// 寫入（新增、改、刪）用「帶著登入者身分」的連線，資料庫的政策會再擋一次；
+// 新增、修改只能走這支 API：登入者的 token 在資料庫沒有 insert／update 權限
+//   （否則可以跳過下面的防洗版、封鎖名單與清理直接寫進去），檢查都過了才用伺服器金鑰寫入，作者由伺服器填；
+// 刪除用「帶著登入者身分」的連線，資料庫的政策會再擋一次；
 // 讀列表、防洗版、封鎖名單這些伺服器自己的工作，用只在後端的 SUPABASE_SECRET_KEY（不進前端、不進 git）
 //
 // 管理留言（在 Supabase 後台 Table Editor 操作）：
@@ -78,9 +80,10 @@ async function listComments(userId) {
   return data.map((row) => toComment(row, userId));
 }
 
-// 新增用登入者自己的連線：資料庫的政策只讓 author_id 等於登入者本人的那一筆寫進去
+// 新增：防洗版、封鎖、清理都檢查過了才呼叫；登入者的 token 沒有 insert 權限，所以用伺服器的連線寫，
+// author_id 一律是登入者本人，前端送什麼都不算數
 async function addComment(user, name, body, ipHash) {
-  const { data, error } = await user.db
+  const { data, error } = await getDb()
     .from("comments")
     .insert({ name, body, ip_hash: ipHash, author_id: user.id })
     .select(COLUMNS)
@@ -101,10 +104,13 @@ async function findComment(id) {
   return data;
 }
 
-// 改、刪都用登入者自己的連線；伺服器已經判斷過是作者，資料庫的政策再擋一次
-// 政策擋下時資料庫不報錯、只是「改到零筆」，所以零筆也當成 403，不假裝成功
+// 改：伺服器已經判斷過是作者、內容也清理驗證過；登入者的 token 沒有 update 權限，所以用伺服器的連線寫，
+// 條件再加上 author_id = 登入者，萬一中間作者變了也只會改到零筆
+// 刪：用登入者自己的連線，資料庫的政策再擋一次
+// 改到、刪到零筆都當成 403，不假裝成功
 async function updateComment(user, id, changes) {
-  const { data, error } = await user.db.from("comments").update(changes).eq("id", id).select(COLUMNS);
+  const { data, error } = await getDb().from("comments").update(changes)
+    .eq("id", id).eq("author_id", user.id).eq("status", "visible").select(COLUMNS);
   if (error) throw dbError(error);
   if (!data.length) throw DENY.forbidden();
   return toComment({ ...data[0], author_id: user.id }, user.id);

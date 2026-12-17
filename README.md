@@ -143,7 +143,8 @@ Supabase 後台的設定：Authentication → Sign In / Providers 的 Confirm em
 - 「這個 token 是誰」只在 `api/_auth.js` 問；token 從 `Authorization: Bearer <token>` 拿，壞掉或過期一律 401。
 - 作者 `author_id` 由伺服器照登入者填，前端送的不算數；回應裡只有 `mine`，不回 `author_id` 或 email。
 - 加登入之前的舊留言沒有作者，誰都不能改、刪（只能由管理者在 Discord 或後台下架）。
-- 資料庫也擋一次（`supabase/migrations/20261210000000_comments_author_and_policies.sql`）：讀只看得到公開留言、讀不到 `ip_hash` 與 `author_id`；新增、改、刪只限作者本人。直接拿公開金鑰打 `/rest/v1/comments` 也改不了別人的。
+- 資料庫也擋一次（`supabase/migrations/20261210000000_comments_author_and_policies.sql`）：讀只看得到公開留言、讀不到 `ip_hash` 與 `author_id`；刪除只限作者本人。直接拿公開金鑰打 `/rest/v1/comments` 也改不了別人的。
+- 新增、修改只能走 API（`supabase/migrations/20261217000000_comments_writes_through_api_only.sql`）：登入者的 token 在資料庫沒有 insert／update 權限，否則可以跳過 API 的防洗版、封鎖名單與內容清理直接寫入；API 檢查完才用伺服器金鑰寫，作者照登入者填。
 - 前端登入用的 `VITE_SUPABASE_URL`、`VITE_SUPABASE_KEY`（publishable key，本來就公開）放在 `.env.local` 與 Vercel 環境變數；改了要重新建置才會生效。
 
 ### 新留言通知（Discord）
