@@ -3,6 +3,7 @@ const fs = require("fs");
 const path = require("path");
 const chatHandler = require("./api/chat");
 const apodHandler = require("./api/apod");
+const healthHandler = require("./api/health");
 const commentsHandler = require("./api/comments");
 const discordInteractionsHandler = require("./api/discord-interactions");
 
@@ -28,6 +29,10 @@ const mimeTypes = {
 const server = http.createServer(async (req, res) => {
   if (req.url === "/api/chat" && req.method === "POST") {
     return chatHandler(req, res);
+  }
+
+  if ((req.url || "").split("?")[0] === "/api/health") {
+    return healthHandler(req, res);
   }
 
   if ((req.url || "").split("?")[0] === "/api/apod") {

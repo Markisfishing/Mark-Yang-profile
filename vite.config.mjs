@@ -12,6 +12,7 @@ function localApi() {
   const routes = {
     "/api/chat": require("./api/chat.js"),
     "/api/apod": require("./api/apod.js"),
+    "/api/health": require("./api/health.js"),
     "/api/comments": require("./api/comments.js")
   };
   const mount = (server) => {
