@@ -1,0 +1,54 @@
+# ============================================================
+# 上線前檢查（第 10 堂）：推到 main、或開要合進 main 的 PR 時，GitHub 自動跑一次
+#
+# 這條管線的價值不在於它會跑，在於它會擋：紅了就不要按合併。
+# 注意：管線只會亮燈，擋不住 Vercel —— 擋住正式網址的，是你不按合併。
+#
+# 它跑在 GitHub 的機器上：沒有你的 .env.local、沒有 node_modules（兩個都不進 git），也沒有登入 Vercel。
+#   node_modules → 下面「安裝套件」那一步補
+#   環境變數    → 冒煙測試那一步的 env: 從 repo 的 Secrets 拿
+#   沒登入 Vercel → smoke-test.mjs 自己開一個小伺服器，不靠 vercel dev
+# ============================================================
+name: 上線前檢查
+
+# 什麼時候跑：推到 main、以及任何要合進 main 的 PR
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      # 把程式碼抓下來；沒有這一步，下面每一步都沒有東西可以檢查
+      - uses: actions/checkout@v6
+
+      # 指定 Node 版本，寫死成 24：跟 package.json 的 engines（24.x）、也就是 Vercel 線上用的同一版
+      # 不寫或寫 latest 的話，執行環境的預設版本會自己變，「昨天還好好的」多半是這樣來的
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      # 照 package-lock.json 裝一份跟本機一樣的套件
+      # 少了這一步，冒煙測試一啟動就是 Cannot find package '@supabase/supabase-js'
+      - name: 安裝套件
+        run: npm ci
+
+      # 上線前檢核：語法、.env 有沒有被擋掉／被追蹤、有沒有寫死的金鑰、.env.example 有沒有對齊
+      # 跟本機跑的是同一支腳本，兩邊才不會出現「我這邊是綠的」
+      - name: 上線前檢核
+        run: node preflight.mjs
+
+      # 冒煙測試：真的把 /api/health、/api/comments 跑起來各打一次 GET
+      # import 錯檔名、少一個環境變數，都要真的啟動才會知道
+      - name: 冒煙測試（真的啟動、真的打一次）
+        run: node smoke-test.mjs
+        # 這兩個值從 repo 的 Settings → Secrets and variables → Actions 拿
+        # 這個檔案會進 git，所以這裡只寫「去哪裡拿」，沒有任何一個真的值
+        # 只需要網址和公開金鑰（sb_publishable_）：冒煙測試只打不用登入的 GET，伺服器金鑰不交給 GitHub
+        # Secrets 沒設的話這裡拿到空字串，冒煙測試會說少了哪一個
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
