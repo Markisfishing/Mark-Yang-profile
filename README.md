@@ -96,6 +96,8 @@ npm run dev
 
 啟動後開啟 <http://localhost:5173>。AI 聊天與 APOD 的 `/api/*` 由 Vite 伺服器直接提供，不用另外開伺服器。
 
+AI 聊天 `/api/chat` 有頻率限制：同一來源（IP 雜湊）每分鐘 10 次、每天 100 次，全站每天 1000 次，超過回 429。計數存在 Supabase 的 `rate_limits` 表，要先在 SQL Editor 執行 `supabase/migrations/20261217010000_rate_limits.sql`；還沒執行或連不上時不擋、只在伺服器 log 記一行。
+
 ### 打包與預覽
 
 ```bash

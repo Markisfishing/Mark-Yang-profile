@@ -26,11 +26,11 @@
 - 影響：頻率限制、重複內容、網址上限、封鎖名單、零寬字元清理、Discord 通知全部被跳過；被封鎖的人換個 ip_hash 就封不住，也能填別人的 hash 讓對方被誤封
 - 修正：見下方修正紀錄
 
-### 【中】/api/chat 沒有頻率限制　→ 未修，列為後續
+### 【中】/api/chat 沒有頻率限制　→ 已修（程式已改，正式庫套用 migration 後生效）
 - 在哪：`api/chat.js`
 - 怎麼發現的：搜 `rate|limit|429|x-forwarded`，沒有任何頻率限制的程式碼（依規則沒有用連打實測）
 - 影響：不用登入就能一直呼叫，消耗 Groq 額度
-- 建議：比照留言板用 IP 雜湊計數，或在 Vercel Firewall 設 rate limit
+- 修正：新增 `rate_limits` 計數表與 `hit_rate_limit()`（`20261217010000_rate_limits.sql`，只有 service_role 能呼叫）；`api/_rate-limit.js` 用 IP 雜湊計數，`/api/chat` 先檢查再打模型：同一來源每分鐘 10 次、每天 100 次，全站每天 1000 次，超過回 429 與 `Retry-After`，前端依語言顯示要等多久。計數表不存在或連不上時不擋、只記 log，聊天不會因此壞掉
 
 ### 【低】正式庫沒有 moderation_audit_logs 表
 - 怎麼發現的：`curl "$SUPABASE_URL/rest/v1/moderation_audit_logs?select=*" -H "apikey: ***"` → `404 PGRST205`；對照組 blocked_sources 回 200
