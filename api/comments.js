@@ -23,6 +23,7 @@ const { createClient } = require("@supabase/supabase-js");
 const { notifyNewComment } = require("./_notify.js");
 const { whoIs } = require("./_auth.js");
 const { ipHashOf } = require("./_rate-limit.js");
+const { requireEnv } = require("./_config.js");
 
 // ── 欄位規則 ─────────────────────────────────────────
 // 一則留言只有四格：id 和 createdAt 由資料庫產生，name 和 body 由使用者送
@@ -47,15 +48,24 @@ const MAX_LINKS = 1;           // 留言最多一個網址，塞一堆連結的�
 const HONEYPOT_FIELD = "website";  // 隱藏欄位：真人看不到不會填，機器人常把每一格都填滿
 
 // ── 資料存放：Supabase ───────────────────────────────
-// 第一次用到才建立連線物件，之後同一支程式重複使用；沒設定金鑰時回 503，不讓整支程式掛掉
+// 兩種連線，第一次用到才建立，之後同一支程式重複使用：
+//   getPublicDb()  公開金鑰：沒登入的人讀公開留言；資料庫的欄位權限與 RLS 照「沒登入的人」擋
+//   getDb()        伺服器金鑰：新增、修改、防洗版、封鎖名單，以及登入者要算 mine 時讀 author_id
+// 少了設定就丟出 ConfigError（回 503），伺服器印出少了哪一個、那是幹嘛的（見 api/_config.js）
+const DB_OPTIONS = { auth: { persistSession: false, autoRefreshToken: false } };
 let supabase = null;
+let publicSupabase = null;
 function getDb() {
   if (supabase) return supabase;
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) throw publicError(503, "留言板暫時無法使用（資料庫尚未設定）");
-  supabase = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { SUPABASE_URL, SUPABASE_SECRET_KEY } = requireEnv("SUPABASE_URL", "SUPABASE_SECRET_KEY");
+  supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, DB_OPTIONS);
   return supabase;
+}
+function getPublicDb() {
+  if (publicSupabase) return publicSupabase;
+  const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } = requireEnv("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY");
+  publicSupabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, DB_OPTIONS);
+  return publicSupabase;
 }
 
 // 資料庫的欄位叫 created_at，回給前端時換成 createdAt，前端不用管資料庫怎麼命名
@@ -69,10 +79,11 @@ const toComment = (row, userId = null) => ({
   mine: Boolean(userId && row.author_id === userId)
 });
 
+// 沒登入：用公開金鑰讀（讀不到 author_id，也不需要）；有登入：用伺服器金鑰多讀 author_id 算 mine
 async function listComments(userId) {
-  const { data, error } = await getDb()
+  const { data, error } = await (userId ? getDb() : getPublicDb())
     .from("comments")
-    .select(`${COLUMNS}, author_id`)
+    .select(userId ? `${COLUMNS}, author_id` : COLUMNS)
     .eq("status", "visible")
     .order("created_at", { ascending: false })
     .limit(LIST_LIMIT);

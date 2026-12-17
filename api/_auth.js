@@ -8,6 +8,7 @@
 //   { id, db }         id 是登入者的 id；db 是「帶著這個人身分」的資料庫連線，
 //                      用它寫資料時，資料庫的 RLS 政策會照這個人檢查（只能改、刪自己的）
 const { createClient } = require("@supabase/supabase-js");
+const { requireEnv } = require("./_config.js");
 
 // token 只從 Authorization: Bearer <token> 拿，不看其他位置
 function tokenOf(req) {
@@ -21,9 +22,8 @@ async function whoIs(req) {
 
   // 用公開金鑰（publishable key）連線，再把使用者的 token 放在 Authorization：
   // 資料庫看到的是「這個登入的人」，不是可以跳過所有政策的伺服器金鑰
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY;
-  if (!url || !key) throw authError(503, "登入功能暫時無法使用（尚未設定）");
+  // 少了設定就停下來，並在伺服器印出少了哪一個（見 api/_config.js）
+  const { SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: key } = requireEnv("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY");
 
   // 每個請求各建一個連線、不存登入狀態，兩個請求不會共用同一個人的身分
   const db = createClient(url, key, {

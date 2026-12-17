@@ -7,20 +7,22 @@
 // 用只在後端的伺服器金鑰呼叫 hit_rate_limit()；Vercel 開幾個實例都算同一份
 const crypto = require("crypto");
 const { createClient } = require("@supabase/supabase-js");
+const { optionalEnv } = require("./_config.js");
 
 // 送出者的來源：Vercel 會把真正的 IP 放在 x-forwarded-for 第一個；本機開發沒有就用連線位址
 function ipHashOf(req) {
   const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
   const ip = forwarded || req.headers["x-real-ip"] || req.socket?.remoteAddress || "unknown";
-  const secret = process.env.IP_HASH_SECRET || process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  const secret = optionalEnv("IP_HASH_SECRET") || optionalEnv("SUPABASE_SECRET_KEY");
   return crypto.createHmac("sha256", secret).update(ip).digest("hex");
 }
 
 let db = null;
 function getDb() {
   if (db) return db;
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  // 頻率限制是加分的保護：沒設定時不擋，也不讓整條 API 停下來
+  const url = optionalEnv("SUPABASE_URL");
+  const key = optionalEnv("SUPABASE_SECRET_KEY");
   if (!url || !key) return null;
   db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   return db;
