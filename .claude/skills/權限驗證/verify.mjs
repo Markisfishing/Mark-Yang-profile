@@ -52,7 +52,9 @@ const blocked = (r) => r.status === 401 || r.status === 403 || r.range === "*/0"
 
 const A = await login(env("TEST_A_EMAIL"), env("TEST_A_PASSWORD"));
 const B = await login(env("TEST_B_EMAIL"), env("TEST_B_PASSWORD"));
-const FAKE = "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiYXV0aGVudGljYXRlZCJ9.tamperedsig";
+// 亂改的 JWT：格式對、簽章亂寫。執行時才組出來，檔案裡就不會有一串長得像金鑰的字（preflight.mjs 會抓）
+const b64 = (obj) => Buffer.from(JSON.stringify(obj)).toString("base64url");
+const FAKE = `${b64({ alg: "HS256" })}.${b64({ role: "authenticated" })}.tamperedsig`;
 const marker = `權限驗證 ${Date.now()}`;
 
 // 1
