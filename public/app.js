@@ -539,7 +539,8 @@ async function sendMessage(content) {
     });
     if (!response.ok || !response.body) {
       const data = await response.json().catch(() => ({}));
-      throw Object.assign(new Error("chat failed"), { publicMessage: data.error });
+      const publicMessage = response.status === 429 ? rateLimitedMessage(data.retryAfter) : data.error;
+      throw Object.assign(new Error("chat failed"), { publicMessage });
     }
 
     if ((response.headers.get("Content-Type") || "").includes("application/json")) {
@@ -652,6 +653,18 @@ function fallbackError() {
   return currentLang === "zh"
     ? "AI Profile Agent 暫時無法回應。若要了解更多，建議直接透過 Email 或電話聯絡 Mark。"
     : "AI Profile Agent is temporarily unavailable. Please contact Mark by email or phone for more details.";
+}
+
+// 問太快被後端擋下（429）：依目前語言說要等多久，等待時間來自後端的 retryAfter（秒）
+function rateLimitedMessage(retryAfter) {
+  const seconds = Number(retryAfter) || 60;
+  const minutes = Math.ceil(seconds / 60);
+  if (currentLang === "zh") {
+    const wait = seconds >= 60 ? `${minutes} 分鐘` : `${seconds} 秒`;
+    return `問得有點快了，請 ${wait}後再試。`;
+  }
+  const wait = seconds >= 60 ? `${minutes} minute${minutes > 1 ? "s" : ""}` : `${seconds} seconds`;
+  return `You're asking a bit too fast. Please try again in ${wait}.`;
 }
 
 function cleanAgentReply(content) {
