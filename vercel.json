@@ -16,8 +16,8 @@
   ],
   "crons": [
     {
-      "path": "/api/comments",
-      "schedule": "0 19 * * *"
+      "path": "/api/health",
+      "schedule": "0 19 */4 * *"
     }
   ],
   "rewrites": [
