@@ -1,3 +1,5 @@
+const { ipHashOf, checkRateLimits } = require("./_rate-limit.js");
+
 const PROFILE_CONTEXT = `
 Mark Yang / 楊祐瑜 is looking for internship opportunities.
 
@@ -142,6 +144,18 @@ module.exports = async function handler(req, res) {
   }
 
   try {
+    // 頻率限制：先擋再讀內容，被擋的請求不會打到模型、不花額度
+    const limited = await checkChatLimits(req);
+    if (limited) {
+      res.setHeader("Retry-After", String(limited.retryAfter));
+      res.writeHead(429);
+      return res.end(JSON.stringify({
+        error: "Too many questions. Please try again later.",
+        reason: "rateLimited",
+        retryAfter: limited.retryAfter
+      }));
+    }
+
     const body = await readJson(req);
     const messages = normalizeMessages(body.messages);
     const provider = (process.env.AI_PROVIDER || "groq").toLowerCase();
@@ -169,6 +183,21 @@ module.exports = async function handler(req, res) {
     }));
   }
 };
+
+// ── 頻率限制 ─────────────────────────────────────────
+// 不用登入就能問，所以用來源（IP 雜湊）計數：
+//   同一個來源：每分鐘 10 次（正常聊天問不到這麼快）、每天 100 次
+//   全站：每天 1000 次（有人換很多 IP 一直問時，額度也不會整個燒光）
+const CHAT_LIMITS = { perMinute: 10, perDay: 100, sitePerDay: 1000 };
+
+function checkChatLimits(req) {
+  const ipHash = ipHashOf(req);
+  return checkRateLimits([
+    { key: `chat:min:${ipHash}`, windowSeconds: 60, max: CHAT_LIMITS.perMinute },
+    { key: `chat:day:${ipHash}`, windowSeconds: 86400, max: CHAT_LIMITS.perDay },
+    { key: "chat:all:day", windowSeconds: 86400, max: CHAT_LIMITS.sitePerDay }
+  ]);
+}
 
 async function callGroq(messages, options = {}) {
   const apiKey = process.env.GROQ_API_KEY;

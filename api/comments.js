@@ -19,10 +19,10 @@
 //   下架：comments 表把 status 改成 hidden（改回 visible 就恢復），公開列表只顯示 visible
 //   封鎖：把那則留言的 ip_hash 加到 blocked_sources 表，那個來源之後送不出留言
 //   通知：設定 DISCORD_WEBHOOK_URL 後，每則新留言都會發到 Discord（見 api/_notify.js）
-const crypto = require("crypto");
 const { createClient } = require("@supabase/supabase-js");
 const { notifyNewComment } = require("./_notify.js");
 const { whoIs } = require("./_auth.js");
+const { ipHashOf } = require("./_rate-limit.js");
 
 // ── 欄位規則 ─────────────────────────────────────────
 // 一則留言只有四格：id 和 createdAt 由資料庫產生，name 和 body 由使用者送
@@ -159,15 +159,6 @@ async function checkSpam(ipHash, body) {
   }
   if (duplicate.data.length) return spamError(409, "duplicate", "這則留言剛剛已經有人送過了");
   return null;
-}
-
-// 送出者的來源：Vercel 會把真正的 IP 放在 x-forwarded-for 第一個；本機開發沒有就用連線位址
-// 只存 HMAC 雜湊，資料庫外洩也拿不到原始 IP
-function ipHashOf(req) {
-  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
-  const ip = forwarded || req.headers["x-real-ip"] || req.socket?.remoteAddress || "unknown";
-  const secret = process.env.IP_HASH_SECRET || process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-  return crypto.createHmac("sha256", secret).update(ip).digest("hex");
 }
 
 // ── 權限 ─────────────────────────────────────────────
