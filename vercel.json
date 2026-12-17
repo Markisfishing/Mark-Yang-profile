@@ -14,6 +14,12 @@
       ]
     }
   ],
+  "crons": [
+    {
+      "path": "/api/comments",
+      "schedule": "0 19 * * *"
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/comments/:id",
